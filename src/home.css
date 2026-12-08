@@ -1,8 +1,12 @@
+/* full-width dashboard layout (body prefix beats the base main/.foot rules regardless of stylesheet order) */
+body main, body main:has(.layout) { max-width: none; padding-left: clamp(16px, 3vw, 56px); padding-right: clamp(16px, 3vw, 56px); }
+body .foot { max-width: none; padding-left: clamp(16px, 3vw, 56px); padding-right: clamp(16px, 3vw, 56px); }
+
 /* server selector (.card.srv beats the base .card rules regardless of stylesheet order) */
-.srv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.srv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .card.srv { padding: 0; display: flex; flex-direction: column; transition: transform .25s, border-color .3s, box-shadow .3s; }
 .card.srv:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / .9), 0 0 0 1px color-mix(in srgb, var(--color-brand) 40%, transparent); }
-.srv-banner { position: relative; height: 112px; background: linear-gradient(135deg, #1f2640, #4a577f) center / cover; }
+.srv-banner { position: relative; height: clamp(112px, 11vw, 170px); background: linear-gradient(135deg, #1f2640, #4a577f) center / cover; }
 .srv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, #0e0e11 100%); }
 .srv-body { position: relative; z-index: 1; margin-top: -34px; padding: 0 22px 22px; }
 .srv-icon { width: 68px; height: 68px; border-radius: 20px; border: 4px solid #0e0e11; background: #1a1d2b; overflow: hidden; display: grid; place-items: center; font-weight: 600; font-size: 1.15rem; color: var(--color-accent-soft); box-shadow: 0 8px 20px -6px rgb(0 0 0 / .7); }

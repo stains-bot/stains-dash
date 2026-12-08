@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
+import { Extra } from "./Extras";
 import "./sidebar.css";
 
 type Item = { id: string; name: string };
@@ -26,11 +27,15 @@ const ICONS: Record<string, string> = {
   joinping: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
   autoroles: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   stickies: "M12 17v5M9 3h6l-1 7 4 4H6l4-4z",
+  welcome: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  modlog: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
+  reactionroles: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01",
+  stats: "M18 20V10M12 20V4M6 20v-6",
 };
 const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name]} /></svg>;
 
 const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
-const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
+export const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
   <div className="page-head">
     <h2>{title}{badge !== undefined && <Badge on={badge} />}</h2>
     <p>{desc}</p>
@@ -47,7 +52,7 @@ function values(form: HTMLFormElement) {
 }
 
 /** Destructive button: the first click arms it, the second confirms. */
-function Confirm({ onConfirm, label = "Remove" }: { onConfirm: () => void; label?: string }) {
+export function Confirm({ onConfirm, label = "Remove" }: { onConfirm: () => void; label?: string }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -91,6 +96,8 @@ function StickyForm({ channels, onSubmit }: { channels: Item[]; onSubmit: Submit
   );
 }
 
+const EXTRA_TABS = ["welcome", "modlog", "reactionroles", "stats"];
+
 export function Server({ id }: { id: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -112,23 +119,25 @@ export function Server({ id }: { id: string }) {
     return () => clearTimeout(t);
   }, [notice]);
 
+  const notify = useCallback((ok: boolean, text: string) => setNotice({ ok, text }), []);
+
   const load = useCallback(async () => {
     setData(await api<Data>(`/api/guild?id=${encodeURIComponent(id)}`));
     setVersion((v) => v + 1); // reset form fields to the saved values
   }, [id]);
 
   useEffect(() => {
-    load().catch((e: Error) => setNotice({ ok: false, text: e.message }));
-  }, [load]);
+    load().catch((e: Error) => notify(false, e.message));
+  }, [load, notify]);
 
   async function run(action: string, fields: object = {}) {
     setBusy(true);
     try {
       const { message } = await api<{ message: string }>("/api/guild", { ...fields, action, guild: id });
-      setNotice({ ok: true, text: message });
+      notify(true, message);
       await load();
     } catch (e) {
-      setNotice({ ok: false, text: (e as Error).message });
+      notify(false, (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -152,9 +161,12 @@ export function Server({ id }: { id: string }) {
 
   const { can } = data;
   const groups = [
-    { title: "General", tabs: [["overview", "Overview", true], ["prefix", "Prefix", can.guild]] },
-    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild]] },
-    { title: "Automation", tabs: [["joinping", "Join ping", can.guild], ["autoroles", "Autoroles", can.roles], ["stickies", "Sticky messages", can.messages]] },
+    { title: "General", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
+    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild], ["modlog", "Mod log", can.guild]] },
+    {
+      title: "Automation",
+      tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & boost", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles], ["stickies", "Sticky messages", can.messages]],
+    },
   ]
     .map((g) => ({ title: g.title, tabs: g.tabs.filter((t) => t[2]) as [string, string, boolean][] }))
     .filter((g) => g.tabs.length);
@@ -190,6 +202,7 @@ export function Server({ id }: { id: string }) {
         </nav>
 
         <section className="panel">
+          {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
               <>

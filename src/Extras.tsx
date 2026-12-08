@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api } from "./api";
+import { Card } from "./Card";
+import { Confirm, Heading } from "./Server";
+import "./extras.css";
+
+type Opt = { id: string; name: string };
+type Msg = Opt & { message: string };
+type Data = {
+  welcome?: Msg[]; boost?: Msg[]; channels?: Opt[];
+  cases?: { case_id: number; user_id: string; mod_id: string; action: string; reason: string; at: string }[];
+  items?: { channel_id: string; message_id: string; emoji: string; channel: string; role: string }[];
+  cases_total?: number; tickets?: number; levelled?: number;
+  perDay?: { day: string; n: number }[]; events?: { event: string; n: number }[];
+};
+type Notify = (ok: boolean, text: string) => void;
+
+const HEAD: Record<string, [string, string]> = {
+  welcome: ["Welcome & boost messages", "Messages the bot sends when someone joins or boosts the server."],
+  modlog: ["Moderation log", "The 50 most recent moderation cases."],
+  reactionroles: ["Reaction roles", "Roles members get by reacting to a message."],
+  stats: ["Server stats", "Activity from the last 14 days."],
+};
+
+export function Extra({ tab, guild, notify }: { tab: string; guild: string; notify: Notify }) {
+  const [d, setD] = useState<Data | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(
+    () => api<Data>(`/api/extras?id=${encodeURIComponent(guild)}&tab=${tab}`).then(setD, (e: Error) => notify(false, e.message)),
+    [guild, tab, notify],
+  );
+  useEffect(() => { setD(null); load(); }, [tab, guild]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function act(action: string, fields: object = {}) {
+    setBusy(true);
+    try {
+      const { message } = await api<{ message: string }>("/api/extras", { ...fields, action, guild });
+      notify(true, message);
+      await load();
+    } catch (e) {
+      notify(false, (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const [title, desc] = HEAD[tab];
+  if (!d) return <><Heading title={title} desc={desc} /><div className="skel" /></>;
+
+  const messages = (kind: "welcome" | "boost", name: string, items: Msg[]) => {
+    const save = (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      act("saveMessage", { kind, ...Object.fromEntries(new FormData(e.currentTarget)) });
+    };
+    return (
+      <Card>
+        <h2>{name}</h2>
+        <ul>
+          {items.map((m) => (
+            <li key={m.id}>
+              <span><b>#{m.name}</b><br /><span className="dim">{m.message.slice(0, 120)}{m.message.length > 120 ? "…" : ""}</span></span>
+              <Confirm onConfirm={() => act("removeMessage", { kind, channel: m.id })} />
+            </li>
+          ))}
+        </ul>
+        {!items.length && <p className="empty">None set.</p>}
+        <form onSubmit={save}>
+          <select name="channel" required>{d.channels?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <textarea name="message" maxLength={2000} required placeholder="Message text" />
+          <button className="btn">Save</button>
+        </form>
+      </Card>
+    );
+  };
+
+  const max = Math.max(1, ...(d.perDay ?? []).map((p) => p.n));
+  const tile = (label: string, value: number | string, sub?: string) => (
+    <div className="card stat" key={label}><div className="label">{label}</div><div className="value">{value}</div>{sub && <p className="sub">{sub}</p>}</div>
+  );
+
+  return (
+    <>
+      <Heading title={title} desc={desc} />
+      <fieldset disabled={busy}>
+        {tab === "welcome" && (
+          <div className="stack">
+            {messages("welcome", "Welcome messages", d.welcome ?? [])}
+            {messages("boost", "Boost messages", d.boost ?? [])}
+          </div>
+        )}
+
+        {tab === "modlog" && (
+          <Card>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Case</th><th>Action</th><th>User</th><th>Moderator</th><th>Reason</th><th>When</th></tr></thead>
+                <tbody>
+                  {d.cases?.map((c) => (
+                    <tr key={c.case_id}>
+                      <td>#{c.case_id}</td><td><span className="badge">{c.action}</span></td>
+                      <td className="mono">{c.user_id}</td><td className="mono">{c.mod_id}</td>
+                      <td>{c.reason}</td><td className="dim">{c.at}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!d.cases?.length && <p className="empty">No moderation cases yet.</p>}
+          </Card>
+        )}
+
+        {tab === "reactionroles" && (
+          <Card>
+            <ul>
+              {d.items?.map((r) => (
+                <li key={`${r.message_id}-${r.emoji}`}>
+                  <span>{r.emoji} → <b>@{r.role}</b><br /><a className="back" href={`https://discord.com/channels/${guild}/${r.channel_id}/${r.message_id}`} target="_blank" rel="noreferrer">#{r.channel} · jump to message</a></span>
+                  <Confirm onConfirm={() => act("removeReactionRole", { message: r.message_id, emoji: r.emoji })} />
+                </li>
+              ))}
+            </ul>
+            {!d.items?.length && <p className="empty">No reaction roles yet.</p>}
+            <p className="dim" style={{ marginTop: 16 }}>New reaction roles are created with the bot's command in Discord.</p>
+          </Card>
+        )}
+
+        {tab === "stats" && (
+          <div className="stack">
+            <div className="grid">
+              {tile("Mod cases", d.cases_total ?? 0)}
+              {tile("Open tickets", d.tickets ?? 0)}
+              {tile("Ranked members", d.levelled ?? 0, "with XP")}
+              {d.events?.map((e) => tile(e.event, e.n, "member events, 14 days"))}
+            </div>
+            <Card>
+              <h2>Messages per day</h2>
+              {d.perDay?.length ? (
+                <div className="bars">
+                  {d.perDay.map((p) => (
+                    <div key={p.day} className="bar" title={`${p.day}: ${p.n}`}>
+                      <i style={{ height: `${(p.n / max) * 100}%` }} /><span>{p.day.split(" ").pop()}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="empty">No message activity recorded.</p>}
+            </Card>
+          </div>
+        )}
+      </fieldset>
+    </>
+  );
+}

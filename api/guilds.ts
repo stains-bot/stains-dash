@@ -21,8 +21,12 @@ export function GET(req: Request) {
     return {
       name: session.name,
       guilds: guilds
-        .map((g) => ({ id: g.id, name: g.name, icon: cdn("icons", g.id, g.icon), banner: cdn("banners", g.id, g.banner, 480) }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .map((g) => ({
+          id: g.id, name: g.name, owner: Boolean(g.owner),
+          icon: cdn("icons", g.id, g.icon), banner: cdn("banners", g.id, g.banner, 480),
+        }))
+        // servers you own first, then the rest, each group alphabetical
+        .sort((a, b) => Number(b.owner) - Number(a.owner) || a.name.localeCompare(b.name)),
     };
   });
 }

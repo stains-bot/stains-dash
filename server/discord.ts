@@ -29,7 +29,10 @@ export const asBot = <T>(path: string, init?: { method?: string; body?: unknown 
 
 export const asUser = <T>(token: string, path: string) => call<T>(`Bearer ${token}`, path);
 
-export type PartialGuild = { id: string; name: string; owner?: boolean; permissions?: string };
+export type PartialGuild = {
+  id: string; name: string; owner?: boolean; permissions?: string;
+  icon?: string | null; banner?: string | null;
+};
 
 let botCache: { at: number; ids: Set<string> } | null = null;
 

@@ -2,6 +2,8 @@ import { asUser, botGuildIds, type PartialGuild } from "../server/discord.js";
 import { currentSession, HttpError, json } from "../server/http.js";
 import { has, P } from "../server/perms.js";
 
+type CountedGuild = PartialGuild & { approximate_member_count?: number };
+
 const cdn = (kind: "icons" | "banners", id: string, hash?: string | null, size = 128) =>
   hash ? `https://cdn.discordapp.com/${kind}/${id}/${hash}.png?size=${size}` : null;
 
@@ -11,7 +13,7 @@ export function GET(req: Request) {
     if (!session) throw new HttpError(401, "Log in first.");
 
     const [mine, botIds] = await Promise.all([
-      asUser<PartialGuild[]>(session.token, "/users/@me/guilds"),
+      asUser<CountedGuild[]>(session.token, "/users/@me/guilds?with_counts=true"),
       botGuildIds(),
     ]);
     const guilds = mine.filter((g) => {
@@ -23,6 +25,8 @@ export function GET(req: Request) {
       guilds: guilds
         .map((g) => ({
           id: g.id, name: g.name, owner: Boolean(g.owner),
+          role: g.owner ? "owner" : has(BigInt(g.permissions ?? "0"), P.ADMINISTRATOR) ? "admin" : null,
+          members: g.approximate_member_count ?? null,
           icon: cdn("icons", g.id, g.icon), banner: cdn("banners", g.id, g.banner, 480),
         }))
         // servers you own first, then the rest, each group alphabetical

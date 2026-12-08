@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import { spotlight } from "./Card";
 import "./home.css";
+import "./badges.css";
 
-type Guild = { id: string; name: string; icon: string | null; banner: string | null };
+type Guild = {
+  id: string; name: string; icon: string | null; banner: string | null;
+  role: "owner" | "admin" | null; members: number | null;
+};
 type Data = { name: string; guilds: Guild[] };
 
 const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0] ?? "").join("").slice(0, 3).toUpperCase();
@@ -55,10 +59,18 @@ export function Home() {
       <div className="srv-grid">
         {shown.map((g) => (
           <a key={g.id} className="card srv" onMouseMove={spotlight} href={`/?server=${g.id}`}>
-            <div className="srv-banner" style={g.banner ? { backgroundImage: `url(${g.banner})` } : undefined} />
+            <div className="srv-banner" style={g.banner ? { backgroundImage: `url(${g.banner})` } : undefined}>
+              {g.role && <span className={`srv-tag ${g.role}`}>{g.role === "owner" ? "Owner" : "Administrator"}</span>}
+            </div>
             <div className="srv-body">
               <div className="srv-icon">{g.icon ? <img src={g.icon} alt="" loading="lazy" /> : initials(g.name)}</div>
               <div className="srv-name">{g.name}</div>
+              {g.members !== null && (
+                <div className="srv-meta">
+                  <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></svg>
+                  {g.members.toLocaleString()} {g.members === 1 ? "member" : "members"}
+                </div>
+              )}
               <div className="srv-cta">Manage server →</div>
             </div>
           </a>

@@ -47,7 +47,7 @@ export function GET(req: Request) {
       case "stats": {
         guard(a.can.guild);
         const count = async (sql: string) => (await rows<{ n: number }>(sql, [id]))[0]?.n ?? 0;
-        const [cases, tickets, levelled, perDay, events] = await Promise.all([
+        const [casesTotal, tickets, levelled, perDay, events] = await Promise.all([
           count("SELECT count(*)::int AS n FROM mod_cases WHERE guild_id = $1"),
           count("SELECT count(*)::int AS n FROM tickets WHERE guild_id = $1 AND status = 'open'"),
           count("SELECT count(*)::int AS n FROM levels WHERE guild_id = $1"),
@@ -59,7 +59,7 @@ export function GET(req: Request) {
             "SELECT event, count(*)::int AS n FROM member_log WHERE guild_id = $1 AND created_at > now() - interval '14 days' GROUP BY event ORDER BY n DESC", [id],
           ),
         ]);
-        return { cases, tickets, levelled, perDay, events };
+        return { cases_total: casesTotal, tickets, levelled, perDay, events };
       }
     }
     throw new HttpError(400, "Unknown tab.");

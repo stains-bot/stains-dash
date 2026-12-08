@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
+import { Card } from "./Card";
 
 type Item = { id: string; name: string };
 type Data = {
@@ -57,48 +58,49 @@ export function Server({ id }: { id: string }) {
     run(action, values(e.currentTarget));
   };
 
-  const back = <p><a href="/">← All servers</a></p>;
+  const back = <p><a className="back" href="/">← All servers</a></p>;
   const banner = notice && <div className={`notice ${notice.ok ? "ok" : "err"}`}>{notice.text}</div>;
   if (!data) return <>{back}{banner ?? <p className="dim">Loading…</p>}</>;
 
   return (
     <>
       {back}
-      <h1>{data.name}</h1>
+      <div className="head"><h1 className="text-grad">{data.name}</h1></div>
       {banner}
       <fieldset disabled={busy} key={version}>
+        <div className="grid">
         {data.can.guild && (
           <>
-            <section>
+            <Card>
               <h2>Prefix</h2>
               <form onSubmit={submit("setPrefix")}>
                 <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
-                <button>Save</button>
-                <button type="button" onClick={() => run("resetPrefix")}>Reset</button>
+                <button className="btn">Save</button>
+                <button className="btn btn-outline" type="button" onClick={() => run("resetPrefix")}>Reset</button>
               </form>
-            </section>
+            </Card>
 
-            <section>
+            <Card>
               <h2>Join ping</h2>
               <p className="dim">Ghost pings new members. Currently {data.joinPing.enabled ? "on" : "off"}.</p>
-              <button onClick={() => run("setJoinPing", { enabled: !data.joinPing.enabled })}>
+              <button className="btn" onClick={() => run("setJoinPing", { enabled: !data.joinPing.enabled })}>
                 {data.joinPing.enabled ? "Disable" : "Enable"}
               </button>
               <ul>
                 {data.joinPing.channels.map((c) => (
                   <li key={c.id}>
                     #{c.name}
-                    <button onClick={() => run("removeJoinPingChannel", { channel: c.id })}>Remove</button>
+                    <button className="btn btn-outline" onClick={() => run("removeJoinPingChannel", { channel: c.id })}>Remove</button>
                   </li>
                 ))}
               </ul>
               <form onSubmit={submit("addJoinPingChannel")}>
                 <select name="channel" required>{options(data.options.channels)}</select>
-                <button>Add channel</button>
+                <button className="btn">Add channel</button>
               </form>
-            </section>
+            </Card>
 
-            <section>
+            <Card>
               <h2>Honeypot</h2>
               <p className="dim">Anyone who posts in this channel gets punished. Softbans: {data.honeypot.actions}, bans: {data.honeypot.bans}.</p>
               <form onSubmit={submit("saveHoneypot")}>
@@ -108,49 +110,50 @@ export function Server({ id }: { id: string }) {
                   {options(data.options.honeypotChannels)}
                 </select>
                 <label><input type="checkbox" name="confirm" /> I understand posting in a new honeypot channel gets members punished</label>
-                <button>Save</button>
+                <button className="btn">Save</button>
               </form>
-            </section>
+            </Card>
           </>
         )}
 
         {data.can.roles && (
-          <section>
+          <Card>
             <h2>Autoroles</h2>
             <ul>
               {data.autoroles.map((r) => (
                 <li key={`${r.id}-${r.type}`}>
                   @{r.name} ({r.type}s)
-                  <button onClick={() => run("removeAutorole", { role: r.id, type: r.type })}>Remove</button>
+                  <button className="btn btn-outline" onClick={() => run("removeAutorole", { role: r.id, type: r.type })}>Remove</button>
                 </li>
               ))}
             </ul>
             <form onSubmit={submit("addAutorole")}>
               <select name="role" required>{options(data.options.roles)}</select>
               <select name="type"><option value="human">for humans</option><option value="bot">for bots</option></select>
-              <button>Add</button>
+              <button className="btn">Add</button>
             </form>
-          </section>
+          </Card>
         )}
 
         {data.can.messages && (
-          <section>
+          <Card>
             <h2>Sticky messages</h2>
             <ul>
               {data.stickies.map((s) => (
                 <li key={s.id}>
                   <span>#{s.name}: {s.content.slice(0, 80)}</span>
-                  <button onClick={() => run("removeSticky", { channel: s.id })}>Remove</button>
+                  <button className="btn btn-outline" onClick={() => run("removeSticky", { channel: s.id })}>Remove</button>
                 </li>
               ))}
             </ul>
             <form onSubmit={submit("setSticky")}>
               <select name="channel" required>{options(data.options.stickyChannels)}</select>
               <textarea name="content" maxLength={2000} required placeholder="Message to keep at the bottom" />
-              <button>Set sticky</button>
+              <button className="btn">Set sticky</button>
             </form>
-          </section>
+          </Card>
         )}
+        </div>
       </fieldset>
     </>
   );

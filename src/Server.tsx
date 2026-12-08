@@ -14,11 +14,28 @@ type Data = {
   stickies: (Item & { content: string })[];
   options: { channels: Item[]; honeypotChannels: Item[]; stickyChannels: Item[]; roles: Item[] };
 };
-
-type Stat = { tab: string; label: string; value: string; sub?: string };
+type Submit = (e: FormEvent<HTMLFormElement>) => void;
 
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+const ICONS: Record<string, string> = {
+  overview: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
+  prefix: "M4 9h16M4 15h16M10 3L8 21M16 3l-2 18",
+  honeypot: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+  joinping: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+  autoroles: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  stickies: "M12 17v5M9 3h6l-1 7 4 4H6l4-4z",
+};
+const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name]} /></svg>;
+
+const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
+const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
+  <div className="page-head">
+    <h2>{title}{badge !== undefined && <Badge on={badge} />}</h2>
+    <p>{desc}</p>
+  </div>
+);
 
 /** Turns a submitted form into { name: value }, with checkboxes as true/false. */
 function values(form: HTMLFormElement) {
@@ -27,6 +44,51 @@ function values(form: HTMLFormElement) {
     if (el.name) out[el.name] = el.type === "checkbox" ? el.checked : el.value;
   }
   return out;
+}
+
+/** Destructive button: the first click arms it, the second confirms. */
+function Confirm({ onConfirm, label = "Remove" }: { onConfirm: () => void; label?: string }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return (
+    <button type="button" className={`btn btn-outline ${armed ? "danger" : ""}`} onClick={() => (armed ? onConfirm() : setArmed(true))}>
+      {armed ? "Confirm?" : label}
+    </button>
+  );
+}
+
+function Toggle({ name, checked, defaultChecked, onChange, label }: {
+  name?: string; checked?: boolean; defaultChecked?: boolean; onChange?: (v: boolean) => void; label: string;
+}) {
+  return (
+    <label className="toggle">
+      <input type="checkbox" name={name} checked={checked} defaultChecked={defaultChecked} onChange={(e) => onChange?.(e.target.checked)} />
+      <span />{label}
+    </label>
+  );
+}
+
+/** Sticky form with a live preview of the embed the bot will post. */
+function StickyForm({ channels, onSubmit }: { channels: Item[]; onSubmit: Submit }) {
+  const [text, setText] = useState("");
+  return (
+    <form onSubmit={onSubmit}>
+      <select name="channel" required>{options(channels)}</select>
+      <textarea name="content" maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} placeholder="Message to keep at the bottom" />
+      <span className="dim count">{text.length}/2000</span>
+      {text.trim() && (
+        <>
+          <span className="preview-label">Preview</span>
+          <div className="embed">{text}<small>sticky message</small></div>
+        </>
+      )}
+      <button className="btn">Set sticky</button>
+    </form>
+  );
 }
 
 export function Server({ id }: { id: string }) {
@@ -42,6 +104,13 @@ export function Server({ id }: { id: string }) {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  // notices show as a toast that clears itself
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 4500);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const load = useCallback(async () => {
     setData(await api<Data>(`/api/guild?id=${encodeURIComponent(id)}`));
@@ -65,159 +134,191 @@ export function Server({ id }: { id: string }) {
     }
   }
 
-  const submit = (action: string) => (e: FormEvent<HTMLFormElement>) => {
+  const submit = (action: string): Submit => (e) => {
     e.preventDefault();
     run(action, values(e.currentTarget));
   };
 
   const back = <p><a className="back" href="/">← All servers</a></p>;
-  const banner = notice && <div className={`notice ${notice.ok ? "ok" : "err"}`}>{notice.text}</div>;
-  if (!data) return <>{back}{banner ?? <p className="dim">Loading…</p>}</>;
+  const toast = notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>;
+  if (!data) {
+    return (
+      <>
+        {back}{toast}
+        {!notice && <div className="grid"><div className="skel" /><div className="skel" /><div className="skel" /></div>}
+      </>
+    );
+  }
 
-  // only list the tabs this person is allowed to use
-  const tabs = [
-    { id: "overview", label: "Overview", show: true },
-    { id: "prefix", label: "Prefix", show: data.can.guild },
-    { id: "joinping", label: "Join ping", show: data.can.guild },
-    { id: "honeypot", label: "Honeypot", show: data.can.guild },
-    { id: "autoroles", label: "Autoroles", show: data.can.roles },
-    { id: "stickies", label: "Sticky messages", show: data.can.messages },
-  ].filter((t) => t.show);
-  const active = tabs.find((t) => t.id === tab)?.id ?? "overview";
+  const { can } = data;
+  const groups = [
+    { title: "General", tabs: [["overview", "Overview", true], ["prefix", "Prefix", can.guild]] },
+    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild]] },
+    { title: "Automation", tabs: [["joinping", "Join ping", can.guild], ["autoroles", "Autoroles", can.roles], ["stickies", "Sticky messages", can.messages]] },
+  ]
+    .map((g) => ({ title: g.title, tabs: g.tabs.filter((t) => t[2]) as [string, string, boolean][] }))
+    .filter((g) => g.tabs.length);
+  const active = groups.some((g) => g.tabs.some((t) => t[0] === tab)) ? tab : "overview";
 
   const humans = data.autoroles.filter((r) => r.type === "human").length;
-  const stats = [
-    data.can.guild && { tab: "prefix", label: "Prefix", value: data.prefix },
-    data.can.guild && {
-      tab: "joinping", label: "Join ping", value: data.joinPing.enabled ? "On" : "Off",
-      sub: plural(data.joinPing.channels.length, "channel"),
-    },
-    data.can.guild && {
-      tab: "honeypot", label: "Honeypot", value: data.honeypot.enabled ? "On" : "Off",
-      sub: `${plural(data.honeypot.actions, "softban")} · ${plural(data.honeypot.bans, "ban")}`,
-    },
-    data.can.roles && {
-      tab: "autoroles", label: "Autoroles", value: String(data.autoroles.length),
-      sub: `${humans} for humans · ${data.autoroles.length - humans} for bots`,
-    },
-    data.can.messages && {
-      tab: "stickies", label: "Sticky messages", value: String(data.stickies.length),
-      sub: data.stickies.length ? "active channels" : "none set",
-    },
-  ].filter((s): s is Stat => Boolean(s));
+  const potChannel = data.options.honeypotChannels.find((c) => c.id === data.honeypot.channel_id);
+
+  // setup progress: one entry per feature this person can manage
+  const setup = [
+    can.guild && { tab: "joinping", label: "Join ping with a channel", done: data.joinPing.enabled && data.joinPing.channels.length > 0 },
+    can.guild && { tab: "honeypot", label: "Honeypot enabled with a channel", done: data.honeypot.enabled && !!data.honeypot.channel_id },
+    can.roles && { tab: "autoroles", label: "At least one autorole", done: data.autoroles.length > 0 },
+    can.messages && { tab: "stickies", label: "At least one sticky message", done: data.stickies.length > 0 },
+  ].filter(Boolean) as { tab: string; label: string; done: boolean }[];
+  const doneCount = setup.filter((s) => s.done).length;
 
   return (
     <>
       {back}
+      {toast}
       <div className="head"><h1 className="text-grad">{data.name}</h1></div>
       <div className="layout">
         <nav className="side" aria-label="Server settings">
-          {tabs.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={t.id === active ? "page" : undefined}>{t.label}</a>
+          {groups.map((g) => (
+            <div key={g.title} style={{ display: "contents" }}>
+              <h3>{g.title}</h3>
+              {g.tabs.map(([tid, label]) => (
+                <a key={tid} href={`#${tid}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
+              ))}
+            </div>
           ))}
         </nav>
 
         <section className="panel">
-          {banner}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
-              <div className="grid">
-                {stats.map((s) => (
-                  <a key={s.tab} className="card stat" href={`#${s.tab}`}>
-                    <div className="label">{s.label}</div>
-                    <div className="value">{s.value}</div>
-                    {s.sub && <p className="sub">{s.sub}</p>}
-                  </a>
-                ))}
-                {!stats.length && <Card><p className="dim">You don't have permission to manage anything on this server.</p></Card>}
-              </div>
+              <>
+                <Heading title="Overview" desc="A snapshot of how stains is set up in this server." />
+                <div className="grid">
+                  {can.guild && (
+                    <>
+                      <a className="card stat" href="#prefix"><div className="label">Prefix</div><div className="value">{data.prefix}</div><p className="sub">Command prefix</p></a>
+                      <a className="card stat" href="#joinping"><div className="label">Join ping <Badge on={data.joinPing.enabled} /></div><div className="value">{data.joinPing.channels.length}</div><p className="sub">{plural(data.joinPing.channels.length, "channel")} pinged</p></a>
+                      <a className="card stat" href="#honeypot"><div className="label">Honeypot <Badge on={data.honeypot.enabled} /></div><div className="value">{data.honeypot.actions + data.honeypot.bans}</div><p className="sub">{plural(data.honeypot.actions, "softban")} · {plural(data.honeypot.bans, "ban")}</p></a>
+                    </>
+                  )}
+                  {can.roles && <a className="card stat" href="#autoroles"><div className="label">Autoroles</div><div className="value">{data.autoroles.length}</div><p className="sub">{humans} for humans · {data.autoroles.length - humans} for bots</p></a>}
+                  {can.messages && <a className="card stat" href="#stickies"><div className="label">Sticky messages</div><div className="value">{data.stickies.length}</div><p className="sub">{data.stickies.length ? "active channels" : "none set"}</p></a>}
+                </div>
+                {setup.length > 0 && (
+                  <div style={{ marginTop: 16 }}>
+                    <Card>
+                      <h2>Setup progress</h2>
+                      <p className="dim" style={{ margin: 0 }}>{doneCount} of {setup.length} features configured</p>
+                      <div className="progress"><div style={{ width: `${(doneCount / setup.length) * 100}%` }} /></div>
+                      <ul className="checklist">
+                        {setup.map((s) => (
+                          <li key={s.tab} className={s.done ? "done" : ""}>
+                            <a href={`#${s.tab}`}><i className="dot" /><span>{s.label}</span><b className="arrow">→</b></a>
+                          </li>
+                        ))}
+                      </ul>
+                    </Card>
+                  </div>
+                )}
+              </>
             )}
 
             {active === "prefix" && (
-              <Card>
-                <h2>Prefix</h2>
-                <form onSubmit={submit("setPrefix")}>
-                  <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
-                  <button className="btn">Save</button>
-                  <button className="btn btn-outline" type="button" onClick={() => run("resetPrefix")}>Reset</button>
-                </form>
-              </Card>
+              <>
+                <Heading title="Prefix" desc="The character(s) members type before a command." />
+                <Card>
+                  <form onSubmit={submit("setPrefix")} style={{ marginTop: 0 }}>
+                    <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
+                    <button className="btn">Save</button>
+                    <button className="btn btn-outline" type="button" onClick={() => run("resetPrefix")}>Reset to default</button>
+                  </form>
+                </Card>
+              </>
             )}
 
             {active === "joinping" && (
-              <Card>
-                <h2>Join ping</h2>
-                <p className="dim">Ghost pings new members. Currently {data.joinPing.enabled ? "on" : "off"}.</p>
-                <button className="btn" onClick={() => run("setJoinPing", { enabled: !data.joinPing.enabled })}>
-                  {data.joinPing.enabled ? "Disable" : "Enable"}
-                </button>
-                <ul>
-                  {data.joinPing.channels.map((c) => (
-                    <li key={c.id}>
-                      #{c.name}
-                      <button className="btn btn-outline" onClick={() => run("removeJoinPingChannel", { channel: c.id })}>Remove</button>
-                    </li>
-                  ))}
-                </ul>
-                <form onSubmit={submit("addJoinPingChannel")}>
-                  <select name="channel" required>{options(data.options.channels)}</select>
-                  <button className="btn">Add channel</button>
-                </form>
-              </Card>
+              <>
+                <Heading title="Join ping" desc="Ghost pings new members in the channels you choose." badge={data.joinPing.enabled} />
+                <Card>
+                  <div className="setting">
+                    <Toggle checked={data.joinPing.enabled} onChange={(v) => run("setJoinPing", { enabled: v })} label={data.joinPing.enabled ? "Enabled" : "Disabled"} />
+                  </div>
+                  <hr className="divider" />
+                  <ul>
+                    {data.joinPing.channels.map((c) => (
+                      <li key={c.id}>#{c.name}<Confirm onConfirm={() => run("removeJoinPingChannel", { channel: c.id })} /></li>
+                    ))}
+                  </ul>
+                  {!data.joinPing.channels.length && <p className="empty">No channels yet. Add one below.</p>}
+                  <form onSubmit={submit("addJoinPingChannel")}>
+                    <select name="channel" required>{options(data.options.channels)}</select>
+                    <button className="btn">Add channel</button>
+                  </form>
+                </Card>
+              </>
             )}
 
             {active === "honeypot" && (
-              <Card>
-                <h2>Honeypot</h2>
-                <p className="dim">Anyone who posts in this channel gets punished. Softbans: {data.honeypot.actions}, bans: {data.honeypot.bans}.</p>
-                <form onSubmit={submit("saveHoneypot")}>
-                  <label><input type="checkbox" name="enabled" defaultChecked={data.honeypot.enabled} /> Enabled</label>
-                  <select name="channel" defaultValue={data.honeypot.channel_id ?? ""}>
-                    <option value="">No channel</option>
-                    {options(data.options.honeypotChannels)}
-                  </select>
-                  <label><input type="checkbox" name="confirm" /> I understand posting in a new honeypot channel gets members punished</label>
-                  <button className="btn">Save</button>
-                </form>
-              </Card>
+              <>
+                <Heading title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled} />
+                <div className="grid" style={{ marginBottom: 16 }}>
+                  <div className="card stat"><div className="label">Softbans</div><div className="value">{data.honeypot.actions}</div></div>
+                  <div className="card stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
+                  <div className="card stat"><div className="label">Channel</div><div className="value">{potChannel ? `#${potChannel.name}` : "None"}</div></div>
+                </div>
+                <Card>
+                  <form onSubmit={submit("saveHoneypot")} style={{ marginTop: 0 }}>
+                    <Toggle name="enabled" defaultChecked={data.honeypot.enabled} label="Enabled" />
+                    <select name="channel" defaultValue={data.honeypot.channel_id ?? ""}>
+                      <option value="">No channel</option>
+                      {options(data.options.honeypotChannels)}
+                    </select>
+                    <label><input type="checkbox" name="confirm" /> I understand posting in a new honeypot channel gets members punished</label>
+                    <button className="btn">Save changes</button>
+                  </form>
+                </Card>
+              </>
             )}
 
             {active === "autoroles" && (
-              <Card>
-                <h2>Autoroles</h2>
-                <ul>
-                  {data.autoroles.map((r) => (
-                    <li key={`${r.id}-${r.type}`}>
-                      @{r.name} ({r.type}s)
-                      <button className="btn btn-outline" onClick={() => run("removeAutorole", { role: r.id, type: r.type })}>Remove</button>
-                    </li>
-                  ))}
-                </ul>
-                <form onSubmit={submit("addAutorole")}>
-                  <select name="role" required>{options(data.options.roles)}</select>
-                  <select name="type"><option value="human">for humans</option><option value="bot">for bots</option></select>
-                  <button className="btn">Add</button>
-                </form>
-              </Card>
+              <>
+                <Heading title="Autoroles" desc="Roles given automatically when someone joins." />
+                <Card>
+                  <ul>
+                    {data.autoroles.map((r) => (
+                      <li key={`${r.id}-${r.type}`}>
+                        <span>@{r.name} <span className="badge">{r.type}s</span></span>
+                        <Confirm onConfirm={() => run("removeAutorole", { role: r.id, type: r.type })} />
+                      </li>
+                    ))}
+                  </ul>
+                  {!data.autoroles.length && <p className="empty">No autoroles yet. Add one below.</p>}
+                  <form onSubmit={submit("addAutorole")}>
+                    <select name="role" required>{options(data.options.roles)}</select>
+                    <select name="type"><option value="human">for humans</option><option value="bot">for bots</option></select>
+                    <button className="btn">Add autorole</button>
+                  </form>
+                </Card>
+              </>
             )}
 
             {active === "stickies" && (
-              <Card>
-                <h2>Sticky messages</h2>
-                <ul>
-                  {data.stickies.map((s) => (
-                    <li key={s.id}>
-                      <span>#{s.name}: {s.content.slice(0, 80)}</span>
-                      <button className="btn btn-outline" onClick={() => run("removeSticky", { channel: s.id })}>Remove</button>
-                    </li>
-                  ))}
-                </ul>
-                <form onSubmit={submit("setSticky")}>
-                  <select name="channel" required>{options(data.options.stickyChannels)}</select>
-                  <textarea name="content" maxLength={2000} required placeholder="Message to keep at the bottom" />
-                  <button className="btn">Set sticky</button>
-                </form>
-              </Card>
+              <>
+                <Heading title="Sticky messages" desc="Messages the bot keeps at the bottom of a channel." />
+                <Card>
+                  <ul>
+                    {data.stickies.map((s) => (
+                      <li key={s.id}>
+                        <span><b>#{s.name}</b><br /><span className="dim">{s.content.slice(0, 80)}{s.content.length > 80 ? "…" : ""}</span></span>
+                        <Confirm onConfirm={() => run("removeSticky", { channel: s.id })} />
+                      </li>
+                    ))}
+                  </ul>
+                  {!data.stickies.length && <p className="empty">No sticky messages yet.</p>}
+                  <StickyForm channels={data.options.stickyChannels} onSubmit={submit("setSticky")} />
+                </Card>
+              </>
             )}
           </fieldset>
         </section>

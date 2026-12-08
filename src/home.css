@@ -1,16 +1,16 @@
-/* server selector */
+/* server selector (.card.srv beats the base .card rules regardless of stylesheet order) */
 .srv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.srv { padding: 0; display: flex; flex-direction: column; transition: transform .25s, border-color .3s; }
-.srv:hover { transform: translateY(-4px); }
-.srv-banner { position: relative; height: 108px; background: linear-gradient(135deg, #1f2640, #4a577f) center / cover; }
-.srv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, #0e0e11); }
-.srv-body { position: relative; z-index: 1; margin-top: -32px; padding: 0 20px 20px; }
-.srv-icon { width: 64px; height: 64px; border-radius: 20px; border: 4px solid #0e0e11; background: #1a1d2b; overflow: hidden; display: grid; place-items: center; font-weight: 600; font-size: 1.1rem; color: var(--color-accent-soft); }
+.card.srv { padding: 0; display: flex; flex-direction: column; transition: transform .25s, border-color .3s, box-shadow .3s; }
+.card.srv:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px rgb(0 0 0 / .9), 0 0 0 1px color-mix(in srgb, var(--color-brand) 40%, transparent); }
+.srv-banner { position: relative; height: 112px; background: linear-gradient(135deg, #1f2640, #4a577f) center / cover; }
+.srv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 30%, #0e0e11 100%); }
+.srv-body { position: relative; z-index: 1; margin-top: -34px; padding: 0 22px 22px; }
+.srv-icon { width: 68px; height: 68px; border-radius: 20px; border: 4px solid #0e0e11; background: #1a1d2b; overflow: hidden; display: grid; place-items: center; font-weight: 600; font-size: 1.15rem; color: var(--color-accent-soft); box-shadow: 0 8px 20px -6px rgb(0 0 0 / .7); }
 .srv-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.srv-name { margin-top: 12px; font-weight: 600; font-size: 1.1rem; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.srv-cta { margin-top: 4px; color: var(--muted); font-size: .85rem; transition: color .2s; }
-.srv:hover .srv-cta { color: var(--fg); }
-.search { max-width: 360px; margin: 0 auto 28px; display: block; width: 100%; flex: none; text-align: center; }
+.srv-name { margin-top: 12px; font-weight: 600; font-size: 1.1rem; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.srv-cta { margin-top: 6px; color: var(--muted); font-size: .85rem; transition: color .2s, transform .2s; }
+.card.srv:hover .srv-cta { color: var(--fg); transform: translateX(3px); }
+input.search { max-width: 360px; margin: 0 auto 28px; display: block; width: 100%; text-align: center; }
 .who { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 99px; background: #0e0e11; font-size: .9rem; }
 @media (max-width: 900px) { .srv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .srv-grid { grid-template-columns: minmax(0, 1fr); } }

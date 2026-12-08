@@ -1,21 +1,21 @@
 // The single gate for every page and action: who is this, and what may they do in this server?
-import { redirect } from "next/navigation";
-import { currentSession } from "./current";
-import { exists } from "./db";
-import { asBot, DiscordError } from "./discord";
-import { channelPermissions, guildPermissions, has, P, type Member, type Overwrite, type Role } from "./perms";
+import { exists } from "./db.js";
+import { asBot, DiscordError } from "./discord.js";
+import { currentSession, HttpError } from "./http.js";
+import { channelPermissions, guildPermissions, has, P, type Member, type Overwrite, type Role } from "./perms.js";
 
 export type Channel = { id: string; name: string; type: number; position: number; permission_overwrites?: Overwrite[] };
 
-export async function guildAccess(guildId: string) {
-  const session = await currentSession();
-  if (!session) redirect("/");
-  if (!/^\d{15,22}$/.test(guildId)) redirect("/");
+export async function guildAccess(req: Request, guildId: string) {
+  const session = currentSession(req);
+  if (!session) throw new HttpError(401, "Log in first.");
+  const denied = new HttpError(403, "You can't manage that server.");
+  if (!/^\d{15,22}$/.test(guildId)) throw denied;
 
   if (
     (await exists("SELECT 1 FROM blacklisted_users WHERE user_id = $1", [session.userId])) ||
     (await exists("SELECT 1 FROM blacklisted_guilds WHERE guild_id = $1", [guildId]))
-  ) redirect("/");
+  ) throw denied;
 
   let data;
   try {
@@ -28,7 +28,7 @@ export async function guildAccess(guildId: string) {
     ]);
   } catch (e) {
     // bot not in the server, or user not a member
-    if (e instanceof DiscordError && (e.status === 403 || e.status === 404)) redirect("/");
+    if (e instanceof DiscordError && (e.status === 403 || e.status === 404)) throw denied;
     throw e;
   }
   const [guild, roles, member, bot, channels] = data;
@@ -40,7 +40,7 @@ export async function guildAccess(guildId: string) {
     roles: !timedOut && has(perms, P.MANAGE_ROLES),
     messages: !timedOut && has(perms, P.MANAGE_MESSAGES),
   };
-  if (!can.guild && !can.roles && !can.messages) redirect("/");
+  if (!can.guild && !can.roles && !can.messages) throw denied;
 
   // text and announcement channels the user can actually see
   const textChannels = channels

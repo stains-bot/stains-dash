@@ -1,6 +1,8 @@
-import { Pool } from "pg";
+import pg from "pg";
 
-const globalForDb = globalThis as unknown as { pool?: Pool };
+const { Pool } = pg;
+
+const globalForDb = globalThis as unknown as { pool?: InstanceType<typeof Pool> };
 
 // The bot owns the schema. The dashboard only reads and writes rows.
 export const pool = (globalForDb.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 3 }));

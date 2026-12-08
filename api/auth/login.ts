@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { NextResponse } from "next/server";
+import { cookie, redirectTo } from "../../server/http.js";
 
 export function GET() {
   const state = randomBytes(16).toString("hex");
@@ -11,10 +11,5 @@ export function GET() {
     scope: "identify guilds",
     state,
   }).toString();
-
-  const res = NextResponse.redirect(url);
-  res.cookies.set("oauth_state", state, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 600, path: "/",
-  });
-  return res;
+  return redirectTo(url.toString(), [cookie("oauth_state", state, 600)]);
 }

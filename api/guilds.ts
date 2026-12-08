@@ -1,0 +1,20 @@
+import { asUser, botGuildIds, type PartialGuild } from "../server/discord.js";
+import { currentSession, HttpError, json } from "../server/http.js";
+import { has, P } from "../server/perms.js";
+
+export function GET(req: Request) {
+  return json(async () => {
+    const session = currentSession(req);
+    if (!session) throw new HttpError(401, "Log in first.");
+
+    const [mine, botIds] = await Promise.all([
+      asUser<PartialGuild[]>(session.token, "/users/@me/guilds"),
+      botGuildIds(),
+    ]);
+    const guilds = mine.filter((g) => {
+      const perms = BigInt(g.permissions ?? "0");
+      return botIds.has(g.id) && (g.owner || [P.ADMINISTRATOR, P.MANAGE_GUILD, P.MANAGE_ROLES, P.MANAGE_MESSAGES].some((f) => has(perms, f)));
+    });
+    return { name: session.name, guilds: guilds.map((g) => ({ id: g.id, name: g.name })) };
+  });
+}

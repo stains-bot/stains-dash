@@ -10,7 +10,13 @@ It uses the bot's Postgres database directly and never creates or alters tables.
 4. Deploy. The database must accept connections from Vercel (use SSL, and a connection pooler if you have one).
 
 ## Run locally
-`cp .env.example .env.local`, fill it in, then `npm install && npm run dev`.
+`cp .env.example .env`, fill it in, set `BASE_URL=http://localhost:3000`, then `npm install` and `npx vercel dev`.
+Plain `vite` serves only the pages, not the `api/` functions.
+
+## Layout
+- `src/` React pages, built by Vite
+- `api/` Vercel functions
+- `server/` shared server code (secrets stay here)
 
 ## Notes
 - Permissions: Manage Server (prefix, join ping, honeypot), Manage Roles (autoroles), Manage Messages (stickies).

@@ -1,0 +1,20 @@
+/* sidebar layout for the server page */
+main:has(.layout) { max-width: 1180px; }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 20px; background: #0e0e11; }
+.side a { padding: .6rem .9rem; border-radius: 12px; color: var(--muted); font-weight: 500; transition: background .2s, color .2s; }
+.side a:hover { color: var(--fg); background: rgb(255 255 255 / .04); }
+.side a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--color-brand) 28%, transparent); }
+.panel { min-width: 0; }
+
+/* overview stats */
+.stat { display: block; }
+.stat .label { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+.stat .value { margin-top: 6px; font-size: 1.7rem; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.stat .sub { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .side a { white-space: nowrap; }
+}

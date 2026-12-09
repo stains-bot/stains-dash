@@ -189,7 +189,7 @@ export function Server({ id }: { id: string }) {
     run(action, values(e.currentTarget));
   };
 
-  const back = <p><a className="back" href="/">← All servers</a></p>;
+  const back = <p className="crumb"><a className="back" href="/">← All servers</a></p>;
   const toast = notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>;
   if (!data) {
     return (
@@ -235,7 +235,7 @@ export function Server({ id }: { id: string }) {
     <>
       {back}
       {toast}
-      <div className="head"><h1 className="text-grad">{data.name}</h1></div>
+      <div className="head head-server"><h1 className="text-grad">{data.name}</h1></div>
       <div className="layout">
         <nav className="side" aria-label="Server settings">
           {groups.map((g) => {

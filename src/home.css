@@ -24,8 +24,7 @@ main { animation: page-in .4s ease-out; }
 @keyframes page-in { from { opacity: 0; } }
 a.card.stat { transition: transform .25s, border-color .3s; }
 a.card.stat:hover { transform: translateY(-3px); }
-input[type=text], select, textarea { transition: border-color .2s, box-shadow .2s; }
-input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 30%, transparent); }
+input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus { outline: none; border-color: var(--color-accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 40%, transparent); }
 .btn { transition: transform .15s, opacity .2s; }
 .btn:active { transform: scale(.97); }
 li:hover { background: rgb(255 255 255 / .015); }

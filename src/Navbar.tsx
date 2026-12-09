@@ -166,7 +166,7 @@ export function MorphingScrollNavbar({
 }
 
 const STYLES = `
-.msn-nav{--paper:#121413;--ink:#edf1ee;--muted:#aab3ae;position:fixed;z-index:100;top:0;right:0;left:0;display:flex;justify-content:center;padding:0 20px;pointer-events:none;font-family:"Geist",ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+.msn-nav{--paper:#11131a;--ink:#eef0f6;--muted:#aab0c0;position:fixed;z-index:100;top:0;right:0;left:0;display:flex;justify-content:center;padding:0 20px;pointer-events:none;font-family:"Geist",ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
 .msn-nav *{box-sizing:border-box}.msn-nav a{color:inherit;text-decoration:none}
 .msn-shell{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:22px;width:100%;max-width:1180px;height:68px;margin-top:0;padding:0 16px 0 22px;border:1px solid transparent;border-radius:20px;background:transparent;transition:max-width .5s cubic-bezier(.34,1.32,.5,1),height .38s cubic-bezier(.34,1.2,.5,1),margin-top .38s ease,padding .38s ease,background-color .3s ease,border-color .3s ease}
 .msn-nav.is-floating .msn-shell{max-width:960px;height:58px;margin-top:12px;padding:0 10px 0 20px;border-color:color-mix(in srgb,var(--ink) 10%,transparent);background:color-mix(in srgb,var(--paper) 35%,transparent);-webkit-backdrop-filter:saturate(160%) blur(20px);backdrop-filter:saturate(160%) blur(20px)}

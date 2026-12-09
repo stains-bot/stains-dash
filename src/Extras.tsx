@@ -131,7 +131,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
               {tile("Mod cases", d.cases_total ?? 0)}
               {tile("Open tickets", d.tickets ?? 0)}
               {tile("Ranked members", d.levelled ?? 0, "with XP")}
-              {d.events?.map((e) => tile(e.event, e.n, "member events, 14 days"))}
+              {d.events?.map((e) => tile(e.event.charAt(0).toUpperCase() + e.event.slice(1), e.n, "member events, 14 days"))}
             </div>
             <Card>
               <h2>Messages per day</h2>

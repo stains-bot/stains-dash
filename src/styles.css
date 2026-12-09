@@ -1,11 +1,11 @@
 /* Look copied from the stains website (stains-web/src/index.css and components). */
-:root { color-scheme: dark; --fg: #f4f4f5; --muted: #a1a8b5; --line: rgb(255 255 255 / .07); --color-brand: #4a577f; --color-accent-soft: #aab2cc; }
+:root { color-scheme: dark; --fg: #f4f4f5; --muted: #a1a8b5; --line: rgb(255 255 255 / .07); --color-brand: #4a577f; --color-accent-soft: #aab2cc; --surface: #0e0e11; --raised: #16161a; }
 * { box-sizing: border-box; }
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 body { background: #000; margin: 0; min-height: 100vh; color: var(--fg); font: 16px/1.6 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 body.home { background: radial-gradient(ellipse at 50% 40%, rgb(50 62 96 / .2) 0%, rgb(22 32 52 / .2) 38%, transparent 70%), #0d1119; }
-:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--color-accent-soft); outline-offset: 2px; }
 
 /* twinkling stars: 3 layers, different star positions and timing so they fade in and out out of sync */
 html::before, body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .2; animation: twinkle 4s ease-in-out infinite; }
@@ -29,13 +29,18 @@ p { margin: 0 0 12px; }
 .dim { color: var(--muted); }
 .head { text-align: center; margin: 24px 0 36px; }
 .head p { margin-top: 12px; }
+/* server settings: a compact title that lines up with the sidebar, not a landing-page hero */
+.head-server, .crumb { max-width: 1360px; margin-inline: auto; }
+.head-server { text-align: left; margin-top: 4px; margin-bottom: 28px; }
+.head-server h1 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); line-height: 1.15; }
+.crumb { margin-bottom: 4px; }
 .text-grad { background: linear-gradient(90deg, #d6d9e6, #6b6979); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .back { color: var(--color-accent-soft); }
 
 /* cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
-.card { display: block; position: relative; overflow: hidden; border-radius: 24px; padding: 24px; min-width: 0; border: 1px solid var(--line); transition: border-color .3s;
-  background: radial-gradient(110% 70% at 50% 125%, color-mix(in srgb, var(--color-brand) 12%, transparent), transparent 62%), #0e0e11; }
+.card { display: block; position: relative; overflow: hidden; border-radius: 24px; padding: 24px; min-width: 0; border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); transition: border-color .3s;
+  background: radial-gradient(110% 70% at 50% 125%, color-mix(in srgb, var(--color-brand) 12%, transparent), transparent 62%), var(--surface); }
 .card:hover { border-color: color-mix(in srgb, var(--color-brand) 35%, transparent); }
 .card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
   background: radial-gradient(340px circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--color-brand) 16%, transparent), transparent 60%); }
@@ -45,11 +50,19 @@ p { margin: 0 0 12px; }
 /* forms */
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-input[type=text], select, textarea { flex: 1; min-width: 160px; background: #16161a; color: var(--fg); border: 1px solid rgb(255 255 255 / .1); border-radius: 12px; padding: .65rem .85rem; font: inherit; }
-textarea { flex-basis: 100%; min-height: 90px; }
+input[type=text], input[type=number], select, textarea { flex: 1; min-width: 160px; background: var(--raised); color: var(--fg); border: 1px solid rgb(255 255 255 / .1); border-radius: 12px; padding: .65rem .85rem; font: inherit; transition: border-color .2s, box-shadow .2s; }
+input[type=text]:hover, input[type=number]:hover, select:hover, textarea:hover { border-color: rgb(255 255 255 / .2); }
+select { appearance: none; cursor: pointer; padding-right: 2.4rem; background-repeat: no-repeat; background-position: right .85rem center; background-size: 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23aab2cc' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+select option { background: var(--raised); color: var(--fg); }
+textarea { flex-basis: 100%; min-height: 90px; resize: vertical; }
 input[type=checkbox] { accent-color: var(--color-brand); }
 ul { list-style: none; padding: 0; margin: 12px 0 0; }
 li { display: flex; justify-content: space-between; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
+/* lists of saved items inside cards read as rows, the setup checklist keeps its plain dividers */
+.card ul:not(.checklist) { display: grid; gap: 8px; }
+.card ul:not(.checklist) > li { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: rgb(255 255 255 / .02); transition: background .2s, border-color .2s; }
+.card ul:not(.checklist) > li:hover { background: rgb(255 255 255 / .045); border-color: rgb(255 255 255 / .12); }
 .notice { border: 1px solid var(--line); background: #0e0e11; border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; }
 .notice.err { border-color: #ff6464; } .notice.ok { border-color: #a6eb77; }
 
@@ -58,6 +71,7 @@ li { display: flex; justify-content: space-between; gap: 8px; align-items: cente
   background: linear-gradient(135deg, #6b6979, #4a577f); box-shadow: 0 0 28px color-mix(in srgb, var(--color-brand) 30%, transparent); }
 .btn:disabled, fieldset:disabled .btn { opacity: .5; cursor: default; }
 .btn-outline { background: transparent; border: 1px solid rgb(255 255 255 / .14); box-shadow: none; }
+.btn-outline:not(.danger):hover { background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .26); }
 @property --glow-angle {
   syntax: "<angle>";
   initial-value: 0deg;

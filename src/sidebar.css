@@ -1,7 +1,9 @@
 /* sidebar layout for the server page */
 main:has(.layout) { max-width: 1180px; }
-.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
-.side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: #0e0e11; }
+.layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; align-items: start; max-width: 1360px; margin-inline: auto; }
+.side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); }
+/* never taller than the screen: scroll inside the sidebar instead of pushing links out of reach */
+@media (min-width: 761px) { .side { max-height: calc(100vh - 120px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; } }
 .group, .group-body { display: flex; flex-direction: column; gap: 2px; }
 .group-head { display: flex; align-items: center; gap: 8px; width: 100%; margin: 12px 0 2px; padding: 4px 12px; border: 0; border-radius: 8px; background: none; cursor: pointer; font: inherit; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgb(255 255 255 / .35); transition: color .2s, background .2s; }
 .group:first-child .group-head { margin-top: 4px; }
@@ -17,15 +19,17 @@ main:has(.layout) { max-width: 1180px; }
 .side a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--color-brand) 30%, transparent); box-shadow: inset 2px 0 0 var(--color-accent-soft); }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .panel { min-width: 0; }
-.page-head { margin: 0 0 20px; }
-.page-head h2 { margin: 0; font-size: 1.8rem; letter-spacing: -.03em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.page-head p { margin: 4px 0 0; color: var(--muted); }
+/* stat tiles are small: three across instead of two oversized cards */
+.panel .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.page-head { margin: 0 0 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.page-head h2 { margin: 0; font-size: 1.75rem; letter-spacing: -.03em; line-height: 1.2; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.page-head p { margin: 6px 0 0; color: var(--muted); max-width: 62ch; text-wrap: pretty; }
 
 /* overview */
 .stat { display: block; }
-.stat .label { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
-.stat .value { margin-top: 8px; font-size: 1.8rem; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.stat .sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.stat .label { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; font-weight: 500; }
+.stat .value { margin-top: 10px; font-size: 2.1rem; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat .sub { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
 .progress { height: 8px; border-radius: 99px; background: rgb(255 255 255 / .08); overflow: hidden; margin: 12px 0 4px; }
 .progress > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6b6979, var(--color-accent-soft)); transition: width .4s; }
 .checklist li { padding: 10px 0; }
@@ -65,8 +69,9 @@ main:has(.layout) { max-width: 1180px; }
 .skel { height: 130px; border-radius: 24px; background: linear-gradient(90deg, #0e0e11, #1a1a20, #0e0e11); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+@media (max-width: 560px) { .panel .card { padding: 18px; border-radius: 20px; } .page-head h2 { font-size: 1.5rem; } }
 @media (max-width: 760px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .side { position: static; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 8px; }
   .group, .group-body { display: contents; }
   .group-head { display: none; }

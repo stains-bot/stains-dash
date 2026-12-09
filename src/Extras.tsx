@@ -8,7 +8,7 @@ type Opt = { id: string; name: string };
 type Msg = Opt & { message: string };
 type Data = {
   welcome?: Msg[]; boost?: Msg[]; channels?: Opt[];
-  cases?: { case_id: number; user_id: string; mod_id: string; action: string; reason: string; at: string }[];
+  cases?: { case_id: number; user_id: string; mod_id: string; action: string; reason: string; ts: string }[];
   items?: { channel_id: string; message_id: string; emoji: string; channel: string; role: string }[];
   cases_total?: number; tickets?: number; levelled?: number;
   perDay?: { day: string; n: number }[]; events?: { event: string; n: number }[];
@@ -21,6 +21,31 @@ const HEAD: Record<string, [string, string]> = {
   reactionroles: ["Reaction roles", "Roles members get by reacting to a message."],
   stats: ["Server stats", "Activity from the last 14 days."],
 };
+
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]];
+function ago(ms: number) {
+  const s = Math.round((ms - Date.now()) / 1000);
+  for (const [unit, sec] of UNITS) if (Math.abs(s) >= sec) return RELATIVE.format(Math.round(s / sec), unit);
+  return RELATIVE.format(s, "second");
+}
+
+/** Relative time with the full date on hover, like a Discord timestamp. */
+function When({ ts }: { ts: string }) {
+  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  const ms = Number(ts) * 1000;
+  const show = (e: { currentTarget: HTMLElement }) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const below = r.top < 56; // no room above, so open downwards
+    setPos({ x: r.left + r.width / 2, y: below ? r.bottom : r.top, below });
+  };
+  return (
+    <time className="when" dateTime={new Date(ms).toISOString()} tabIndex={0} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)}>
+      {ago(ms)}
+      {pos && <span className={`tip${pos.below ? " below" : ""}`} role="tooltip" style={{ left: pos.x, top: pos.y }}>{new Date(ms).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })}</span>}
+    </time>
+  );
+}
 
 export function Extra({ tab, guild, notify }: { tab: string; guild: string; notify: Notify }) {
   const [d, setD] = useState<Data | null>(null);
@@ -102,7 +127,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
                     <tr key={c.case_id}>
                       <td>#{c.case_id}</td><td><span className="tag">{c.action}</span></td>
                       <td className="mono">{c.user_id}</td><td className="mono">{c.mod_id}</td>
-                      <td>{c.reason}</td><td className="dim">{c.at}</td>
+                      <td>{c.reason}</td><td className="dim"><When ts={c.ts} /></td>
                     </tr>
                   ))}
                 </tbody>

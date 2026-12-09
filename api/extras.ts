@@ -27,8 +27,9 @@ export function GET(req: Request) {
       }
       case "modlog": {
         guard(a.can.guild);
+        // ts is a unix timestamp in seconds, so the browser can show it in the viewer's own timezone
         const cases = await rows<Row>(
-          "SELECT case_id, user_id, mod_id, action, reason, to_char(created_at, 'YYYY-MM-DD HH24:MI') AS at " +
+          "SELECT case_id, user_id, mod_id, action, reason, extract(epoch from created_at)::bigint AS ts " +
             "FROM mod_cases WHERE guild_id = $1 ORDER BY case_id DESC LIMIT 50", [id],
         );
         return { cases };

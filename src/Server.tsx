@@ -3,6 +3,7 @@ import { api } from "./api";
 import { Card } from "./Card";
 import { Extra } from "./Extras";
 import { Feature } from "./Features";
+import { Icon } from "./icons";
 import "./sidebar.css";
 
 type Item = { id: string; name: string };
@@ -22,20 +23,6 @@ type FeatureMeta = { id: string; label: string; group: string };
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-const ICONS: Record<string, string> = {
-  overview: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
-  prefix: "M4 9h16M4 15h16M10 3L8 21M16 3l-2 18",
-  honeypot: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
-  joinping: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
-  autoroles: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  stickies: "M12 17v5M9 3h6l-1 7 4 4H6l4-4z",
-  welcome: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
-  modlog: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
-  reactionroles: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01",
-  stats: "M18 20V10M12 20V4M6 20v-6",
-  feature: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
-};
-const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name] ?? ICONS.feature} /></svg>;
 
 const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
 export const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (

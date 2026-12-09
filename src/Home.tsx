@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import { spotlight } from "./Card";
+import { Icon } from "./icons";
 import "./home.css";
 import "./badges.css";
 
@@ -72,7 +73,7 @@ export function Home() {
               <div className="srv-name">{g.name}</div>
               {g.members !== null && (
                 <div className="srv-meta">
-                  <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></svg>
+                  <Icon name="members" />
                   {g.members.toLocaleString()} {g.members === 1 ? "member" : "members"}
                 </div>
               )}

@@ -1,5 +1,5 @@
 // The single gate for every page and action: who is this, and what may they do in this server?
-import { assertNotBlacklisted } from "./blacklist.js";
+import { assertDashboardAccess } from "./blacklist.js";
 import { exists } from "./db.js";
 import { asBot, DiscordError } from "./discord.js";
 import { currentSession, HttpError } from "./http.js";
@@ -13,7 +13,7 @@ export async function guildAccess(req: Request, guildId: string) {
   const denied = new HttpError(403, "You can't manage that server.");
   if (!/^\d{15,22}$/.test(guildId)) throw denied;
 
-  await assertNotBlacklisted(session.userId);
+  await assertDashboardAccess(session.userId);
   if (await exists("SELECT 1 FROM blacklisted_guilds WHERE guild_id = $1", [guildId])) throw denied;
 
   let data;

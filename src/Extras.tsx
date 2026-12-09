@@ -104,7 +104,9 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
   const total = days.reduce((sum, p) => sum + p.n, 0);
   const peak = days.reduce((best, p) => (p.n > best.n ? p : best), { day: "", n: 0 });
   const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
-  const figure = (label: string, value: number | string) => <div key={label}><dt>{label}</dt><dd>{value.toLocaleString()}</dd></div>;
+  const tile = (label: string, value: number | string, sub?: string) => (
+    <div className="card stat" key={label}><div className="label">{label}</div><div className="value">{value}</div>{sub && <p className="sub">{sub}</p>}</div>
+  );
 
   return (
     <>
@@ -118,14 +120,14 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
         )}
 
         {tab === "modlog" && (
-          <Card flush>
+          <Card>
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Case</th><th>Action</th><th>User</th><th>Moderator</th><th>Reason</th><th>When</th></tr></thead>
                 <tbody>
                   {d.cases?.map((c) => (
                     <tr key={c.case_id}>
-                      <td>#{c.case_id}</td><td><span className="tag">{c.action}</span></td>
+                      <td>#{c.case_id}</td><td><span className="badge">{c.action}</span></td>
                       <td className="mono">{c.user_id}</td><td className="mono">{c.mod_id}</td>
                       <td>{c.reason}</td><td className="dim"><When ts={c.ts} /></td>
                     </tr>
@@ -142,29 +144,29 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
             <ul>
               {d.items?.map((r) => (
                 <li key={`${r.message_id}-${r.emoji}`}>
-                  <span>{r.emoji} → <b>@{r.role}</b><br /><span className="dim">#{r.channel}</span> <a className="link" href={`https://discord.com/channels/${guild}/${r.channel_id}/${r.message_id}`} target="_blank" rel="noreferrer">Jump to message</a></span>
+                  <span>{r.emoji} → <b>@{r.role}</b><br /><a className="back" href={`https://discord.com/channels/${guild}/${r.channel_id}/${r.message_id}`} target="_blank" rel="noreferrer">#{r.channel} · jump to message</a></span>
                   <Confirm onConfirm={() => act("removeReactionRole", { message: r.message_id, emoji: r.emoji })} />
                 </li>
               ))}
             </ul>
             {!d.items?.length && <p className="empty">No reaction roles yet.</p>}
-            <p className="dim" style={{ marginTop: 16 }}>Create new reaction roles with the bot's command in Discord.</p>
+            <p className="dim" style={{ marginTop: 16 }}>New reaction roles are created with the bot's command in Discord.</p>
           </Card>
         )}
 
         {tab === "stats" && (
           <div className="stack">
-            <dl className="figures">
-              {figure("Mod cases", d.cases_total ?? 0)}
-              {figure("Open tickets", d.tickets ?? 0)}
-              {figure("Ranked members", d.levelled ?? 0)}
-              {d.events?.map((e) => figure(`${e.event.charAt(0).toUpperCase() + e.event.slice(1)}, 14 days`, e.n))}
-            </dl>
+            <div className="grid">
+              {tile("Mod cases", d.cases_total ?? 0)}
+              {tile("Open tickets", d.tickets ?? 0)}
+              {tile("Ranked members", d.levelled ?? 0, "with XP")}
+              {d.events?.map((e) => tile(e.event.charAt(0).toUpperCase() + e.event.slice(1), e.n, "member events, 14 days"))}
+            </div>
             <Card>
               <h2>Messages per day</h2>
               {total > 0 ? (
                 <>
-                  <p className="dim chart-sum">{plural(total, "message")} in 14 days. Busiest day was {peak.day} with {peak.n.toLocaleString()}.</p>
+                  <p className="dim chart-sum">{total.toLocaleString()} {total === 1 ? "message" : "messages"} in 14 days · busiest day {peak.day} with {peak.n.toLocaleString()}</p>
                   <div className="bars">
                     {days.map((p, i) => {
                       const [month, num] = p.day.split(" ");

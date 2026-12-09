@@ -122,13 +122,6 @@ export function Server({ id }: { id: string }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // on phones the sidebar is a sideways-scrolling row: keep the current page in view
-  const loaded = data !== null;
-  useEffect(() => {
-    if (!loaded || !matchMedia("(max-width: 760px)").matches) return;
-    document.querySelector<HTMLElement>('.side a[aria-current="page"]')?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, [tab, loaded]);
-
   // notices show as a toast that clears itself
   useEffect(() => {
     if (!notice) return;
@@ -183,19 +176,13 @@ export function Server({ id }: { id: string }) {
     run(action, values(e.currentTarget));
   };
 
-  const crumbs = (name?: string) => (
-    <div className="crumbs">
-      <a href="/">Servers</a>
-      <span className="sep" aria-hidden>/</span>
-      {name ? <h1>{name}</h1> : <span className="dim">Loading</span>}
-    </div>
-  );
+  const back = <p className="crumb"><a className="back" href="/">← All servers</a></p>;
   const toast = notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>;
   if (!data) {
     return (
       <>
-        {crumbs()}{toast}
-        {!notice && <><div className="skel" /><div className="skel" /><div className="skel" /></>}
+        {back}{toast}
+        {!notice && <div className="grid"><div className="skel" /><div className="skel" /><div className="skel" /></div>}
       </>
     );
   }
@@ -233,8 +220,9 @@ export function Server({ id }: { id: string }) {
 
   return (
     <>
-      {crumbs(data.name)}
+      {back}
       {toast}
+      <div className="head head-server"><h1 className="text-grad">{data.name}</h1></div>
       <div className="layout">
         <nav className="side" aria-label="Server settings">
           {groups.map((g) => {
@@ -244,7 +232,9 @@ export function Server({ id }: { id: string }) {
             return (
               <div key={g.title} className={`group ${isOpen ? "open" : ""}`}>
                 <button type="button" className="group-head" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => toggleFolder(g.title, isOpen)}>
-                  <Icon name="chevron" />{g.title}
+                  {g.title}
+                  <span className="group-count">{g.tabs.length}</span>
+                  <svg className="chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
                 </button>
                 <div className="group-body" id={bodyId}>
                   {g.tabs.map(([tid, label]) => (
@@ -263,30 +253,32 @@ export function Server({ id }: { id: string }) {
             {active === "overview" && (
               <>
                 <Heading title="Overview" desc="A snapshot of how stains is set up in this server." />
-                <Card flush>
+                <div className="grid">
                   {can.guild && (
                     <>
-                      <a className="rowlink" href="#prefix"><div><div className="name">Prefix</div><div className="sub">What members type before a command</div></div><code className="val">{data.prefix}</code><Icon name="chevron" /></a>
-                      <a className="rowlink" href="#joinping"><div><div className="name">Join ping</div><div className="sub">{plural(data.joinPing.channels.length, "channel")} pinged</div></div><span className="val"><Badge on={data.joinPing.enabled} /></span><Icon name="chevron" /></a>
-                      <a className="rowlink" href="#honeypot"><div><div className="name">Honeypot</div><div className="sub">{plural(data.honeypot.actions, "softban")}, {plural(data.honeypot.bans, "ban")}</div></div><span className="val"><Badge on={data.honeypot.enabled} /></span><Icon name="chevron" /></a>
+                      <a className="card stat" href="#prefix"><div className="label">Prefix</div><div className="value">{data.prefix}</div><p className="sub">Command prefix</p></a>
+                      <a className="card stat" href="#joinping"><div className="label">Join ping <Badge on={data.joinPing.enabled} /></div><div className="value">{data.joinPing.channels.length}</div><p className="sub">{plural(data.joinPing.channels.length, "channel")} pinged</p></a>
+                      <a className="card stat" href="#honeypot"><div className="label">Honeypot <Badge on={data.honeypot.enabled} /></div><div className="value">{data.honeypot.actions + data.honeypot.bans}</div><p className="sub">{plural(data.honeypot.actions, "softban")} · {plural(data.honeypot.bans, "ban")}</p></a>
                     </>
                   )}
-                  {can.roles && <a className="rowlink" href="#autoroles"><div><div className="name">Autoroles</div><div className="sub">{humans} for humans, {data.autoroles.length - humans} for bots</div></div><span className="val">{data.autoroles.length}</span><Icon name="chevron" /></a>}
-                  {can.messages && <a className="rowlink" href="#stickies"><div><div className="name">Sticky messages</div><div className="sub">{data.stickies.length ? "Kept at the bottom of their channels" : "None set"}</div></div><span className="val">{data.stickies.length}</span><Icon name="chevron" /></a>}
-                </Card>
+                  {can.roles && <a className="card stat" href="#autoroles"><div className="label">Autoroles</div><div className="value">{data.autoroles.length}</div><p className="sub">{humans} for humans · {data.autoroles.length - humans} for bots</p></a>}
+                  {can.messages && <a className="card stat" href="#stickies"><div className="label">Sticky messages</div><div className="value">{data.stickies.length}</div><p className="sub">{data.stickies.length ? "active channels" : "none set"}</p></a>}
+                </div>
                 {setup.length > 0 && (
-                  <Card>
-                    <h2>Setup</h2>
-                    <p className="dim" style={{ margin: 0 }}>{doneCount} of {setup.length} features set up</p>
-                    <div className="progress"><div style={{ width: `${(doneCount / setup.length) * 100}%` }} /></div>
-                    <ul className="checklist">
-                      {setup.map((s) => (
-                        <li key={s.tab} className={s.done ? "done" : ""}>
-                          <a href={`#${s.tab}`}><i className="dot">{s.done && <Icon name="check" />}</i><span>{s.label}</span></a>
-                        </li>
-                      ))}
-                    </ul>
-                  </Card>
+                  <div style={{ marginTop: 16 }}>
+                    <Card>
+                      <h2>Setup progress</h2>
+                      <p className="dim" style={{ margin: 0 }}>{doneCount} of {setup.length} features configured</p>
+                      <div className="progress"><div style={{ width: `${(doneCount / setup.length) * 100}%` }} /></div>
+                      <ul className="checklist">
+                        {setup.map((s) => (
+                          <li key={s.tab} className={s.done ? "done" : ""}>
+                            <a href={`#${s.tab}`}><i className="dot" /><span>{s.label}</span><b className="arrow">→</b></a>
+                          </li>
+                        ))}
+                      </ul>
+                    </Card>
+                  </div>
                 )}
               </>
             )}
@@ -295,7 +287,7 @@ export function Server({ id }: { id: string }) {
               <>
                 <Heading title="Prefix" desc="The character(s) members type before a command." />
                 <Card>
-                  <form onSubmit={submit("setPrefix")}>
+                  <form onSubmit={submit("setPrefix")} style={{ marginTop: 0 }}>
                     <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
                     <button className="btn">Save</button>
                     <button className="btn btn-outline" type="button" onClick={() => run("resetPrefix")}>Reset to default</button>
@@ -311,6 +303,7 @@ export function Server({ id }: { id: string }) {
                   <div className="setting">
                     <Toggle checked={data.joinPing.enabled} onChange={(v) => run("setJoinPing", { enabled: v })} label={data.joinPing.enabled ? "Enabled" : "Disabled"} />
                   </div>
+                  <hr className="divider" />
                   <ul>
                     {data.joinPing.channels.map((c) => (
                       <li key={c.id}>#{c.name}<Confirm onConfirm={() => run("removeJoinPingChannel", { channel: c.id })} /></li>
@@ -328,19 +321,21 @@ export function Server({ id }: { id: string }) {
             {active === "honeypot" && (
               <>
                 <Heading title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled} />
-                <dl className="figures">
-                  <div><dt>Softbans</dt><dd>{data.honeypot.actions}</dd></div>
-                  <div><dt>Bans</dt><dd>{data.honeypot.bans}</dd></div>
-                  <div><dt>Channel</dt><dd>{potChannel ? `#${potChannel.name}` : "None"}</dd></div>
-                </dl>
-                <Card>
-                  <h2>Create a honeypot channel</h2>
-                  <p className="dim">Makes a #honeypot channel that everyone can post in, turns the honeypot on and points it at the new channel. The bot needs the Manage Channels permission.</p>
-                  <button type="button" className="btn" onClick={createHoneypot}>Create channel</button>
-                </Card>
+                <div className="grid" style={{ marginBottom: 16 }}>
+                  <div className="card stat"><div className="label">Softbans</div><div className="value">{data.honeypot.actions}</div></div>
+                  <div className="card stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
+                  <div className="card stat"><div className="label">Channel</div><div className="value">{potChannel ? `#${potChannel.name}` : "None"}</div></div>
+                </div>
+                <div style={{ marginBottom: 16 }}>
+                  <Card>
+                    <h2>Quick setup</h2>
+                    <p className="dim">Creates a #honeypot channel everyone can post in, turns the honeypot on and points it at the new channel. The bot needs the Manage Channels permission.</p>
+                    <button type="button" className="btn" onClick={createHoneypot}>Create honeypot channel</button>
+                  </Card>
+                </div>
                 <Card>
                   <h2>Use an existing channel</h2>
-                  <form onSubmit={submit("saveHoneypot")} style={{ marginTop: 12 }}>
+                  <form onSubmit={submit("saveHoneypot")} style={{ marginTop: 0 }}>
                     <Toggle name="enabled" defaultChecked={data.honeypot.enabled} label="Enabled" />
                     <select name="channel" defaultValue={data.honeypot.channel_id ?? ""}>
                       <option value="">No channel</option>
@@ -360,7 +355,7 @@ export function Server({ id }: { id: string }) {
                   <ul>
                     {data.autoroles.map((r) => (
                       <li key={`${r.id}-${r.type}`}>
-                        <span>@{r.name}<span className="tag">{r.type}s</span></span>
+                        <span>@{r.name} <span className="badge">{r.type}s</span></span>
                         <Confirm onConfirm={() => run("removeAutorole", { role: r.id, type: r.type })} />
                       </li>
                     ))}

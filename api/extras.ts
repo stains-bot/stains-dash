@@ -51,9 +51,12 @@ export function GET(req: Request) {
           count("SELECT count(*)::int AS n FROM mod_cases WHERE guild_id = $1"),
           count("SELECT count(*)::int AS n FROM tickets WHERE guild_id = $1 AND status = 'open'"),
           count("SELECT count(*)::int AS n FROM levels WHERE guild_id = $1"),
+          // one row for each of the last 14 days, zero for quiet days, so the chart always has the same shape
           rows<Row>(
-            "SELECT to_char(d, 'Mon FMDD') AS day, n FROM (SELECT date_trunc('day', created_at) AS d, count(*)::int AS n " +
-              "FROM message_log WHERE guild_id = $1 AND created_at > now() - interval '14 days' GROUP BY 1) x ORDER BY d", [id],
+            "SELECT to_char(g.d, 'Mon FMDD') AS day, coalesce(x.n, 0)::int AS n " +
+              "FROM (SELECT (current_date - s)::date AS d FROM generate_series(13, 0, -1) AS s) g " +
+              "LEFT JOIN (SELECT created_at::date AS d, count(*)::int AS n FROM message_log " +
+              "WHERE guild_id = $1 AND created_at >= current_date - 13 GROUP BY 1) x ON x.d = g.d ORDER BY g.d", [id],
           ),
           rows<Row>(
             "SELECT event, count(*)::int AS n FROM member_log WHERE guild_id = $1 AND created_at > now() - interval '14 days' GROUP BY event ORDER BY n DESC", [id],

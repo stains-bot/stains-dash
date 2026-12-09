@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
 import { Confirm, Heading } from "./Server";
@@ -74,7 +74,11 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
     );
   };
 
-  const max = Math.max(1, ...(d.perDay ?? []).map((p) => p.n));
+  const days = d.perDay ?? [];
+  const max = Math.max(1, ...days.map((p) => p.n));
+  const total = days.reduce((sum, p) => sum + p.n, 0);
+  const peak = days.reduce((best, p) => (p.n > best.n ? p : best), { day: "", n: 0 });
+  const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
   const tile = (label: string, value: number | string, sub?: string) => (
     <div className="card stat" key={label}><div className="label">{label}</div><div className="value">{value}</div>{sub && <p className="sub">{sub}</p>}</div>
   );
@@ -135,15 +139,27 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
             </div>
             <Card>
               <h2>Messages per day</h2>
-              {d.perDay?.length ? (
-                <div className="bars">
-                  {d.perDay.map((p) => (
-                    <div key={p.day} className="bar" title={`${p.day}: ${p.n}`}>
-                      <i style={{ height: `${(p.n / max) * 100}%` }} /><span>{p.day.split(" ").pop()}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : <p className="empty">No message activity recorded.</p>}
+              {total > 0 ? (
+                <>
+                  <p className="dim chart-sum">{total.toLocaleString()} {total === 1 ? "message" : "messages"} in 14 days · busiest day {peak.day} with {peak.n.toLocaleString()}</p>
+                  <div className="bars">
+                    {days.map((p, i) => {
+                      const [month, num] = p.day.split(" ");
+                      // the month is shown at the start of the chart and on the 1st (hidden on phones, where it would collide)
+                      const showMonth = num !== undefined && (i === 0 || num === "1");
+                      return (
+                        <div key={p.day} className={`bar${p.n === 0 ? " zero" : ""}`} title={`${p.day}: ${plural(p.n, "message")}`}>
+                          <div className="col" style={{ "--h": `${(p.n / max) * 100}%` } as CSSProperties}>
+                            {p.n > 0 && <b>{p.n.toLocaleString()}</b>}
+                            <i />
+                          </div>
+                          <span>{showMonth && <em>{month} </em>}{num ?? month}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : <p className="empty">No messages in the last 14 days.</p>}
             </Card>
           </div>
         )}

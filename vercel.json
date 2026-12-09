@@ -1,1 +1,11 @@
-{ "framework": "vite" }
+{
+  "framework": "vite",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "stains-dash.vercel.app" }],
+      "destination": "https://dashboard.stains.bot/:path*",
+      "permanent": false
+    }
+  ]
+}

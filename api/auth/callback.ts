@@ -1,4 +1,4 @@
-import { isBlacklisted } from "../../server/blacklist.js";
+import { BLACKLIST_REDIRECT, isBlacklisted } from "../../server/blacklist.js";
 import { asUser } from "../../server/discord.js";
 import { cookie, readCookie, redirectTo } from "../../server/http.js";
 import { seal, SESSION_COOKIE, SESSION_SECONDS } from "../../server/session.js";
@@ -24,8 +24,8 @@ export async function GET(req: Request) {
   const { access_token } = (await tokenRes.json()) as { access_token: string };
   const user = await asUser<{ id: string; username: string }>(access_token, "/users/@me");
 
-  // blacklisted users never get a session
-  if (await isBlacklisted(user.id)) return redirectTo(`${home}?blacklisted=1`, [cookie("oauth_state", "", 0)]);
+  // blacklisted users never get a session, they go back to the main site
+  if (await isBlacklisted(user.id)) return redirectTo(BLACKLIST_REDIRECT, [cookie("oauth_state", "", 0)]);
 
   const session = seal({ userId: user.id, name: user.username, token: access_token, exp: Date.now() + SESSION_SECONDS * 1000 });
   return redirectTo(home, [cookie("oauth_state", "", 0), cookie(SESSION_COOKIE, session, SESSION_SECONDS)]);

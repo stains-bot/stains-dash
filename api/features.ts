@@ -117,6 +117,27 @@ export function GET(req: Request) {
   });
 }
 
+/**
+ * The bot's own honeypot message (HoneypotView in the bot's Configuration cog), as a Components V2 payload.
+ * The button keeps the bot's persistent custom_id, so the bot answers clicks on it and refreshes its
+ * "Actions: N" label exactly as it does on a message it posted itself.
+ */
+const HONEYPOT_BUTTON_ID = "e29fe88cadd4459ab0b62d3b3081a308";
+const IS_COMPONENTS_V2 = 1 << 15;
+const honeypotMessage = (actions: number) => ({
+  flags: IS_COMPONENTS_V2,
+  components: [
+    {
+      type: 17, // container
+      components: [
+        { type: 10, content: "## DO NOT SEND MESSAGES IN THIS CHANNEL" }, // text display
+        { type: 10, content: "This channel is used to catch spam bots. Any messages sent here will result in **a softban**." },
+        { type: 1, components: [{ type: 2, style: 2, label: `Actions: ${actions}`, custom_id: HONEYPOT_BUTTON_ID }] }, // action row with the button
+      ],
+    },
+  ],
+});
+
 export function POST(req: Request) {
   return json(async () => {
     sameOrigin(req);
@@ -136,11 +157,17 @@ export function POST(req: Request) {
         if (e instanceof DiscordError && e.status === 403) throw bad("The bot needs the Manage Channels permission.");
         throw e;
       }
+      // like the bot's own setup command, the button shows every punishment so far (softbans + bans)
+      const [counts] = await rows<{ actions: number; bans: number }>("SELECT actions, bans FROM honeypot_config WHERE guild_id = $1", [a.guildId]);
       await pool.query(
         "INSERT INTO honeypot_config (guild_id, enabled, channel_id) VALUES ($1, true, $2) ON CONFLICT (guild_id) DO UPDATE SET enabled = true, channel_id = $2",
         [a.guildId, channel.id],
       );
-      await asBot(`/channels/${channel.id}/messages`, { method: "POST", body: { content: "⚠️ **Do not send messages in this channel.** Anyone who does will be punished automatically." } }).catch(() => undefined);
+      try {
+        await asBot(`/channels/${channel.id}/messages`, { method: "POST", body: honeypotMessage((counts?.actions ?? 0) + (counts?.bans ?? 0)) });
+      } catch {
+        return { message: "Honeypot channel created and enabled, but the bot couldn't post its message there." };
+      }
       return { message: "Honeypot channel created and enabled." };
     }
 

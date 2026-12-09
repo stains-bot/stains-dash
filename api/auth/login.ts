@@ -8,7 +8,7 @@ export function GET() {
     client_id: process.env.DISCORD_CLIENT_ID!,
     redirect_uri: `${process.env.BASE_URL}/api/auth/callback`,
     response_type: "code",
-    scope: "identify guilds",
+    scope: "identify guilds guild.join",
     state,
   }).toString();
   return redirectTo(url.toString(), [cookie("oauth_state", state, 600)]);

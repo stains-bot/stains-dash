@@ -2,7 +2,7 @@ import { exists } from "./db.js";
 import { HttpError } from "./http.js";
 
 /** Where blacklisted users are sent. */
-export const BLACKLIST_REDIRECT = "https://stains.bot";
+export const BLACKLIST_REDIRECT = "https://discord.gg/stainsbot";
 
 export const isBlacklisted = (userId: string) =>
   exists("SELECT 1 FROM blacklisted_users WHERE user_id = $1", [userId]);

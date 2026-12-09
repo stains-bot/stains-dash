@@ -16,22 +16,27 @@ export function Home() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [query, setQuery] = useState("");
+  // the login callback sends blacklisted users back here with this flag
+  const blockedAtLogin = new URLSearchParams(location.search).has("blacklisted");
 
   useEffect(() => {
-    api<Data>("/api/guilds").then(setData, setError);
-  }, []);
+    if (!blockedAtLogin) api<Data>("/api/guilds").then(setData, setError);
+  }, [blockedAtLogin]);
 
   const shown = useMemo(
     () => data?.guilds.filter((g) => g.name.toLowerCase().includes(query.trim().toLowerCase())) ?? [],
     [data, query],
   );
 
-  if (error) {
+  if (blockedAtLogin || error) {
+    const denied = blockedAtLogin || error?.status === 403;
+    const message = blockedAtLogin ? "You are blacklisted and can't use the dashboard." : error?.status === 401 ? "Log in to manage your servers." : error?.message;
     return (
       <div className="head">
         <h1><span className="text-grad">stains</span> dashboard</h1>
-        <p className="dim">{error.status === 401 ? "Log in to manage your servers." : error.message}</p>
-        <a className="btn" href="/api/auth/login">Log in with Discord</a>
+        <p className="dim">{message}</p>
+        {!denied && <a className="btn" href="/api/auth/login">Log in with Discord</a>}
+        {denied && !blockedAtLogin && <form method="post" action="/api/auth/logout" style={{ justifyContent: "center" }}><button className="btn btn-outline">Log out</button></form>}
       </div>
     );
   }

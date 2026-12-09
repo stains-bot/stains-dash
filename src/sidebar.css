@@ -2,8 +2,16 @@
 main:has(.layout) { max-width: 1180px; }
 .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; align-items: start; }
 .side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 20px; background: #0e0e11; }
-.side h3 { margin: 12px 12px 4px; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgb(255 255 255 / .35); }
-.side h3:first-child { margin-top: 4px; }
+.group, .group-body { display: flex; flex-direction: column; gap: 2px; }
+.group-head { display: flex; align-items: center; gap: 8px; width: 100%; margin: 12px 0 2px; padding: 4px 12px; border: 0; border-radius: 8px; background: none; cursor: pointer; font: inherit; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgb(255 255 255 / .35); transition: color .2s, background .2s; }
+.group:first-child .group-head { margin-top: 4px; }
+.group-head:hover { color: rgb(255 255 255 / .7); background: rgb(255 255 255 / .03); }
+.group-head:focus-visible { outline: 2px solid var(--color-accent-soft); outline-offset: 2px; }
+.group-count { font-weight: 500; letter-spacing: 0; opacity: .7; }
+.chev { width: 12px; height: 12px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.group.open .chev { transform: rotate(90deg); }
+/* a closed folder still shows the page you are on */
+@media (min-width: 761px) { .group:not(.open) .group-body a:not([aria-current="page"]) { display: none; } }
 .side a { display: flex; align-items: center; gap: 10px; padding: .55rem .75rem; border-radius: 10px; color: var(--muted); font-size: .95rem; font-weight: 500; transition: background .2s, color .2s; }
 .side a:hover { color: var(--fg); background: rgb(255 255 255 / .04); }
 .side a[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--color-brand) 30%, transparent); box-shadow: inset 2px 0 0 var(--color-accent-soft); }
@@ -60,6 +68,7 @@ main:has(.layout) { max-width: 1180px; }
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: 8px; }
-  .side h3 { display: none; }
+  .group, .group-body { display: contents; }
+  .group-head { display: none; }
   .side a { white-space: nowrap; }
 }

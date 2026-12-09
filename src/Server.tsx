@@ -108,6 +108,25 @@ export function Server({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const [tab, setTab] = useState(() => location.hash.slice(1));
+  // sidebar folders the person opened or closed by hand; groups not listed follow the default
+  const [folders, setFolders] = useState<Record<string, boolean>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("side-folders") ?? "{}");
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleFolder = (title: string, isOpen: boolean) =>
+    setFolders((prev) => {
+      const next = { ...prev, [title]: !isOpen };
+      try {
+        localStorage.setItem("side-folders", JSON.stringify(next));
+      } catch {
+        /* storage unavailable: the choice just won't persist */
+      }
+      return next;
+    });
 
   // the selected tab lives in the URL hash, so it survives a refresh and can be linked
   useEffect(() => {
@@ -219,14 +238,25 @@ export function Server({ id }: { id: string }) {
       <div className="head"><h1 className="text-grad">{data.name}</h1></div>
       <div className="layout">
         <nav className="side" aria-label="Server settings">
-          {groups.map((g) => (
-            <div key={g.title} style={{ display: "contents" }}>
-              <h3>{g.title}</h3>
-              {g.tabs.map(([tid, label]) => (
-                <a key={tid} href={`#${tid}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
-              ))}
-            </div>
-          ))}
+          {groups.map((g) => {
+            // a group is open by default only while it holds the current page
+            const isOpen = folders[g.title] ?? g.tabs.some((t) => t[0] === active);
+            const bodyId = `side-${g.title.toLowerCase().replace(/\W+/g, "-")}`;
+            return (
+              <div key={g.title} className={`group ${isOpen ? "open" : ""}`}>
+                <button type="button" className="group-head" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => toggleFolder(g.title, isOpen)}>
+                  {g.title}
+                  <span className="group-count">{g.tabs.length}</span>
+                  <svg className="chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+                <div className="group-body" id={bodyId}>
+                  {g.tabs.map(([tid, label]) => (
+                    <a key={tid} href={`#${tid}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
 
         <section className="panel">

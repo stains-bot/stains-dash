@@ -1,0 +1,5 @@
+.fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.field { display: grid; gap: 6px; flex: 1 1 220px; color: var(--muted); font-size: .85rem; }
+.field.wide { flex-basis: 100%; }
+.field select, .field input, .field textarea { width: 100%; }
+.fields .toggle { flex: 1 1 220px; padding: 10px 0; }

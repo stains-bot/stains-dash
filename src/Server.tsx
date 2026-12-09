@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
 import { Extra } from "./Extras";
+import { Feature } from "./Features";
 import "./sidebar.css";
 
 type Item = { id: string; name: string };
@@ -16,6 +17,7 @@ type Data = {
   options: { channels: Item[]; honeypotChannels: Item[]; stickyChannels: Item[]; roles: Item[] };
 };
 type Submit = (e: FormEvent<HTMLFormElement>) => void;
+type FeatureMeta = { id: string; label: string; group: string };
 
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -31,8 +33,9 @@ const ICONS: Record<string, string> = {
   modlog: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8",
   reactionroles: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01",
   stats: "M18 20V10M12 20V4M6 20v-6",
+  feature: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
 };
-const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name]} /></svg>;
+const Icon = ({ name }: { name: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden><path d={ICONS[name] ?? ICONS.feature} /></svg>;
 
 const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
 export const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
@@ -100,6 +103,7 @@ const EXTRA_TABS = ["welcome", "modlog", "reactionroles", "stats"];
 
 export function Server({ id }: { id: string }) {
   const [data, setData] = useState<Data | null>(null);
+  const [features, setFeatures] = useState<FeatureMeta[]>([]);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
@@ -130,10 +134,28 @@ export function Server({ id }: { id: string }) {
     load().catch((e: Error) => notify(false, e.message));
   }, [load, notify]);
 
+  // the server decides which extra feature tabs this person may see
+  useEffect(() => {
+    api<{ features: FeatureMeta[] }>(`/api/features?id=${encodeURIComponent(id)}`).then((r) => setFeatures(r.features), () => undefined);
+  }, [id]);
+
   async function run(action: string, fields: object = {}) {
     setBusy(true);
     try {
       const { message } = await api<{ message: string }>("/api/guild", { ...fields, action, guild: id });
+      notify(true, message);
+      await load();
+    } catch (e) {
+      notify(false, (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createHoneypot() {
+    setBusy(true);
+    try {
+      const { message } = await api<{ message: string }>("/api/features", { action: "createHoneypot", guild: id });
       notify(true, message);
       await load();
     } catch (e) {
@@ -170,6 +192,12 @@ export function Server({ id }: { id: string }) {
   ]
     .map((g) => ({ title: g.title, tabs: g.tabs.filter((t) => t[2]) as [string, string, boolean][] }))
     .filter((g) => g.tabs.length);
+  for (const f of features) {
+    const t: [string, string, boolean] = [`f-${f.id}`, f.label, true];
+    const g = groups.find((x) => x.title === f.group);
+    if (g) g.tabs.push(t);
+    else groups.push({ title: f.group, tabs: [t] });
+  }
   const active = groups.some((g) => g.tabs.some((t) => t[0] === tab)) ? tab : "overview";
 
   const humans = data.autoroles.filter((r) => r.type === "human").length;
@@ -203,6 +231,7 @@ export function Server({ id }: { id: string }) {
 
         <section className="panel">
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
+          {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
               <>
@@ -280,7 +309,15 @@ export function Server({ id }: { id: string }) {
                   <div className="card stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
                   <div className="card stat"><div className="label">Channel</div><div className="value">{potChannel ? `#${potChannel.name}` : "None"}</div></div>
                 </div>
+                <div style={{ marginBottom: 16 }}>
+                  <Card>
+                    <h2>Quick setup</h2>
+                    <p className="dim">Creates a #honeypot channel everyone can post in, turns the honeypot on and points it at the new channel. The bot needs the Manage Channels permission.</p>
+                    <button type="button" className="btn" onClick={createHoneypot}>Create honeypot channel</button>
+                  </Card>
+                </div>
                 <Card>
+                  <h2>Use an existing channel</h2>
                   <form onSubmit={submit("saveHoneypot")} style={{ marginTop: 0 }}>
                     <Toggle name="enabled" defaultChecked={data.honeypot.enabled} label="Enabled" />
                     <select name="channel" defaultValue={data.honeypot.channel_id ?? ""}>

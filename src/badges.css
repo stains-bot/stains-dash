@@ -1,5 +1,0 @@
-.srv-tag { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 3px 11px; border-radius: 99px; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: rgb(0 0 0 / .55); backdrop-filter: blur(8px); border: 1px solid rgb(255 255 255 / .15); }
-.srv-tag.owner { color: #f5d37a; border-color: rgb(245 211 122 / .45); }
-.srv-tag.admin { color: var(--color-accent-soft); border-color: rgb(170 178 204 / .4); }
-.srv-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: .85rem; }
-.srv-meta .icon { width: 14px; height: 14px; }

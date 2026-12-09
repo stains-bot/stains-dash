@@ -2,10 +2,25 @@
   "name": "stains-dashboard",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vercel dev", "build": "vite build", "typecheck": "tsc" },
-  "dependencies": { "pg": "^8.13.0", "react": "^19.1.0", "react-dom": "^19.1.0" },
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "vite build",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "pg": "^8.13.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
   "devDependencies": {
-    "@types/node": "^22.0.0", "@types/pg": "^8.11.0", "@types/react": "^19.1.0", "@types/react-dom": "^19.1.0",
-    "@vitejs/plugin-react": "^4.3.0", "typescript": "^5.8.0", "vite": "^6.0.0"
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.0.0"
   }
 }

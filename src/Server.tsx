@@ -5,6 +5,7 @@ import { Extra } from "./Extras";
 import { Feature } from "./Features";
 import { Icon } from "./icons";
 import "./sidebar.css";
+import "./pills.css";
 
 type Item = { id: string; name: string };
 type Data = {
@@ -23,6 +24,8 @@ type FeatureMeta = { id: string; label: string; group: string };
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+// one icon per folder pill; unknown folders fall back to the sliders icon
+const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels" };
 
 const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
 export const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
@@ -95,25 +98,6 @@ export function Server({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const [tab, setTab] = useState(() => location.hash.slice(1));
-  // sidebar folders the person opened or closed by hand; groups not listed follow the default
-  const [folders, setFolders] = useState<Record<string, boolean>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("side-folders") ?? "{}");
-    } catch {
-      return {};
-    }
-  });
-
-  const toggleFolder = (title: string, isOpen: boolean) =>
-    setFolders((prev) => {
-      const next = { ...prev, [title]: !isOpen };
-      try {
-        localStorage.setItem("side-folders", JSON.stringify(next));
-      } catch {
-        /* storage unavailable: the choice just won't persist */
-      }
-      return next;
-    });
 
   // the selected tab lives in the URL hash, so it survives a refresh and can be linked
   useEffect(() => {
@@ -121,6 +105,11 @@ export function Server({ id }: { id: string }) {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  // keep the current folder and page visible when the pills have to scroll sideways
+  useEffect(() => {
+    document.querySelectorAll(".pills .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+  }, [tab, data, features]);
 
   // notices show as a toast that clears itself
   useEffect(() => {
@@ -205,6 +194,7 @@ export function Server({ id }: { id: string }) {
     else groups.push({ title: f.group, tabs: [t] });
   }
   const active = groups.some((g) => g.tabs.some((t) => t[0] === tab)) ? tab : "overview";
+  const activeGroup = groups.find((g) => g.tabs.some((t) => t[0] === active)) ?? groups[0];
 
   const humans = data.autoroles.filter((r) => r.type === "human").length;
   const potChannel = data.options.honeypotChannels.find((c) => c.id === data.honeypot.channel_id);
@@ -223,29 +213,26 @@ export function Server({ id }: { id: string }) {
       {back}
       {toast}
       <div className="head head-server"><h1 className="text-grad">{data.name}</h1></div>
-      <div className="layout">
-        <nav className="side" aria-label="Server settings">
+
+      <div className="pills">
+        <nav className="pill" aria-label="Folders">
           {groups.map((g) => {
-            // a group is open by default only while it holds the current page
-            const isOpen = folders[g.title] ?? g.tabs.some((t) => t[0] === active);
-            const bodyId = `side-${g.title.toLowerCase().replace(/\W+/g, "-")}`;
+            const on = g === activeGroup;
             return (
-              <div key={g.title} className={`group ${isOpen ? "open" : ""}`}>
-                <button type="button" className="group-head" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => toggleFolder(g.title, isOpen)}>
-                  {g.title}
-                  <span className="group-count">{g.tabs.length}</span>
-                  <svg className="chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
-                </button>
-                <div className="group-body" id={bodyId}>
-                  {g.tabs.map(([tid, label]) => (
-                    <a key={tid} href={`#${tid}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
-                  ))}
-                </div>
-              </div>
+              <a key={g.title} href={`#${g.tabs[0][0]}`} className={`pill-item${on ? " on" : ""}`} aria-current={on ? "true" : undefined}>
+                <Icon name={GROUP_ICONS[g.title] ?? "feature"} />{g.title}
+              </a>
             );
           })}
         </nav>
+        <nav className="pill sub" aria-label={`${activeGroup.title} pages`}>
+          {activeGroup.tabs.map(([tid, label]) => (
+            <a key={tid} href={`#${tid}`} className={`pill-item${tid === active ? " on" : ""}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
+          ))}
+        </nav>
+      </div>
 
+      <div className="layout">
         <section className="panel">
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}

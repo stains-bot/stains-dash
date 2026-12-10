@@ -3,6 +3,7 @@ import { Footer } from "./Footer";
 import { Home } from "./Home";
 import { Server } from "./Server";
 import "./styles.css";
+import "./hidePills";
 
 const server = new URLSearchParams(location.search).get("server");
 // same as the website: the blue glow background on the front page, plain black elsewhere

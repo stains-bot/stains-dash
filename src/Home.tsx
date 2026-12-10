@@ -9,7 +9,7 @@ type Guild = {
   id: string; name: string; icon: string | null; banner: string | null;
   role: "owner" | "admin" | null; members: number | null;
 };
-type Data = { name: string; guilds: Guild[] };
+type Data = { name: string; admin?: boolean; guilds: Guild[] };
 
 const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0] ?? "").join("").slice(0, 3).toUpperCase();
 
@@ -55,7 +55,10 @@ export function Home() {
       <div className="head">
         <h1>Your <span className="text-grad">servers</span></h1>
         <p><span className="who">Signed in as <b>{data.name}</b></span></p>
-        <form method="post" action="/api/auth/logout" style={{ justifyContent: "center" }}><button className="btn btn-outline">Log out</button></form>
+        <form method="post" action="/api/auth/logout" style={{ justifyContent: "center" }}>
+          {data.admin && <a className="btn" href="/?admin=1">Owner panel</a>}
+          <button className="btn btn-outline">Log out</button>
+        </form>
       </div>
 
       {data.guilds.length > 6 && (

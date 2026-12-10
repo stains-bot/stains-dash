@@ -1,0 +1,5 @@
+.mono { font-family: ui-monospace, monospace; }
+.codebox { display: grid; gap: 6px; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: rgb(255 255 255 / .03); font: .9rem ui-monospace, monospace; user-select: all; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.who { overflow-wrap: anywhere; }
+.who small { display: block; color: var(--muted); }

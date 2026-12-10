@@ -1,6 +1,7 @@
 import { assertDashboardAccess } from "../server/blacklist.js";
 import { asUser, botGuildIds, type PartialGuild } from "../server/discord.js";
 import { currentSession, HttpError, json } from "../server/http.js";
+import { isOwner } from "../server/owner.js";
 import { has, P } from "../server/perms.js";
 
 type CountedGuild = PartialGuild & { approximate_member_count?: number };
@@ -27,6 +28,7 @@ export function GET(req: Request) {
     const rank = (role: "owner" | "admin" | null) => (role ? RANK[role] : 2);
     return {
       name: session.name,
+      admin: isOwner(session.userId), // shows the link to the owner panel; the panel itself re-checks on the server
       guilds: guilds
         .map((g) => ({
           id: g.id, name: g.name, owner: Boolean(g.owner),

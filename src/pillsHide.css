@@ -1,6 +1,0 @@
-/* Slides the folder and page pills away while scrolling down so they never cover the settings. */
-.pills { transition: transform .3s ease, opacity .25s ease; will-change: transform; }
-.pills.hide { transform: translateY(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
-/* keyboard users tabbing into the pills always get them back */
-.pills.hide:focus-within { transform: none; opacity: 1; pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { .pills { transition: none; } }

@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { BackToTop } from "./BackToTop";
 import { Footer } from "./Footer";
 import { Home } from "./Home";
 import { Server } from "./Server";
@@ -12,5 +13,6 @@ createRoot(document.getElementById("root")!).render(
   <>
     <main>{server ? <Server id={server} /> : <Home />}</main>
     <Footer />
+    <BackToTop />
   </>,
 );

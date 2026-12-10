@@ -1,0 +1,11 @@
+/* Back-to-top button, copied from the website's BackToTop component (Tailwind classes turned into plain CSS). */
+.btt { position: fixed; z-index: 50; right: 20px; bottom: 20px; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / .07);
+  background: rgb(18 20 19 / .8); color: var(--muted); cursor: pointer; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  transform: translateY(0); opacity: 1; transition: all .3s cubic-bezier(.4, 0, .2, 1); }
+.btt:hover { color: var(--fg); }
+.btt svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btt:not(.show) { pointer-events: none; transform: translateY(16px); opacity: 0; }
+@media (min-width: 768px) {
+  .btt { right: 60px; bottom: 52px; width: 88px; height: 88px; }
+  .btt svg { width: 40px; height: 40px; }
+}

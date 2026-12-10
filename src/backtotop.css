@@ -1,11 +1,14 @@
-/* Back-to-top button, copied from the website's BackToTop component (Tailwind classes turned into plain CSS). */
+/* Back-to-top button, copied from the website's BackToTop component (Tailwind classes turned into plain CSS).
+   It swipes up from below the bottom edge of the screen when you scroll down and slides back out of sight at the top. */
 .btt { position: fixed; z-index: 50; right: 20px; bottom: 20px; display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 1px solid rgb(255 255 255 / .07);
   background: rgb(18 20 19 / .8); color: var(--muted); cursor: pointer; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-  transform: translateY(0); opacity: 1; transition: all .3s cubic-bezier(.4, 0, .2, 1); }
+  transform: translateY(0); visibility: visible; transition: transform .45s cubic-bezier(.22, 1.2, .36, 1), color .3s; }
 .btt:hover { color: var(--fg); }
 .btt svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.btt:not(.show) { pointer-events: none; transform: translateY(16px); opacity: 0; }
+/* hidden: parked fully below the screen edge, and untouchable once the slide-out has finished */
+.btt:not(.show) { pointer-events: none; transform: translateY(calc(100% + 80px)); visibility: hidden; transition: transform .35s cubic-bezier(.4, 0, .6, 1), color .3s, visibility 0s .35s; }
 @media (min-width: 768px) {
   .btt { right: 60px; bottom: 52px; width: 88px; height: 88px; }
   .btt svg { width: 40px; height: 40px; }
 }
+@media (prefers-reduced-motion: reduce) { .btt, .btt:not(.show) { transition: none; } }

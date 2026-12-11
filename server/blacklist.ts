@@ -7,7 +7,7 @@ export const BLACKLIST_REDIRECT = "https://discord.gg/stainsbot";
 
 /** The dashboard is only for members of the support server who hold one of these roles. */
 const SUPPORT_GUILD_ID = "1411076278332952781";
-const ALLOWED_ROLES = ["1579120133488644137", "1580111949939605505", "1579120253206790294"];
+const ALLOWED_ROLES = ["1580955954550280240", "1580955888594985061", "1580955920949846062"];
 
 export const isBlacklisted = (userId: string) =>
   exists("SELECT 1 FROM blacklisted_users WHERE user_id = $1", [userId]);

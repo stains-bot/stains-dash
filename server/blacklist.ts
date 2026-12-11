@@ -6,7 +6,7 @@ import { HttpError } from "./http.js";
 export const BLACKLIST_REDIRECT = "https://discord.gg/stainsbot";
 
 /** The dashboard is only for members of the support server who hold one of these roles. */
-const SUPPORT_GUILD_ID = "1411076278332952781";
+const SUPPORT_GUILD_ID = "1580941816952262775";
 const ALLOWED_ROLES = ["1580955954550280240", "1580955888594985061", "1580955920949846062"];
 
 export const isBlacklisted = (userId: string) =>

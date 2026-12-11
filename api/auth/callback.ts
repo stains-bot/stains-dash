@@ -3,7 +3,7 @@ import { asBot, asUser } from "../../server/discord.js";
 import { cookie, readCookie, redirectTo } from "../../server/http.js";
 import { seal, SESSION_COOKIE, SESSION_SECONDS } from "../../server/session.js";
 
-const SUPPORT_GUILD_ID = "1411076278332952781";
+const SUPPORT_GUILD_ID = "1580941816952262775";
 
 export async function GET(req: Request) {
   const home = `${process.env.BASE_URL}/`;

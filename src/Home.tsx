@@ -60,7 +60,7 @@ export function Home() {
           {shown.map((g) => (
             <a key={g.id} className="srv" href={`/?server=${g.id}`}>
               {/* no banner: fall back to the server's own icon, enlarged and blurred */}
-              <div className={`srv-banner tone-${Number(g.id.slice(-2)) % 4}`}>
+              <div className="srv-banner">
                 {(g.banner || g.icon) && <img className={g.banner ? "" : "blur"} src={g.banner ?? g.icon ?? ""} alt="" loading="lazy" />}
               </div>
               <div className="srv-icon">{g.icon ? <img src={g.icon} alt="" loading="lazy" /> : initials(g.name)}</div>

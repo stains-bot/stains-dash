@@ -12,7 +12,7 @@ type Data = {
 };
 
 const TABS: [id: string, label: string, icon: string, desc: string][] = [
-  ["overview", "Overview", "overview", "Bot-wide numbers at a glance."],
+  ["overview", "Overview", "overview", "Totals across every server."],
   ["codes", "Premium codes", "f-tickets", "Generate redeem codes and see which are still unused."],
   ["premium", "Premium users", "f-starboard", "Everyone who currently has premium."],
   ["blacklist", "Blacklist", "f-lockdown", "Users and servers blocked from the bot and the dashboard."],

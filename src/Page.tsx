@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 
 export const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0] ?? "").join("").slice(0, 3).toUpperCase();
 
-export const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
+export const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "On" : "Off"}</span>;
 
 export type Tab = { href: string; label: string; icon: string; on: boolean };
 
@@ -35,9 +35,8 @@ export function Page({ title, desc, badge, wide, children }: { title: string; de
   return (
     <div className={`page${wide ? " wide" : ""}`}>
       <div className="page-head">
-        <h2>{title}</h2>
+        <h2>{title} {badge !== undefined && <Badge on={badge} />}</h2>
         <p>{desc}</p>
-        {badge !== undefined && <Badge on={badge} />}
       </div>
       <div className="stack">{children}</div>
     </div>

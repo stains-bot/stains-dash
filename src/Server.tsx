@@ -80,6 +80,17 @@ function StickyForm({ channels, onSubmit }: { channels: Item[]; onSubmit: Submit
   );
 }
 
+/** First few saved items for an overview cell, or a prompt to add one. */
+function Peek({ items, empty }: { items: string[][]; empty: string }) {
+  if (!items.length) return <p className="todo">{empty}</p>;
+  return (
+    <ul className="peek">
+      {items.slice(0, 4).map(([name, note], i) => <li key={i}><b>{name}</b>{note && <span>{note}</span>}</li>)}
+      {items.length > 4 && <li><span>and {items.length - 4} more</span></li>}
+    </ul>
+  );
+}
+
 const EXTRA_TABS = ["welcome", "modlog", "reactionroles", "stats"];
 
 export function Server({ id }: { id: string }) {
@@ -187,17 +198,7 @@ export function Server({ id }: { id: string }) {
   const active = groups.some((g) => g.tabs.some((t) => t[0] === tab)) ? tab : "overview";
   const activeGroup = groups.find((g) => g.tabs.some((t) => t[0] === active)) ?? groups[0];
 
-  const humans = data.autoroles.filter((r) => r.type === "human").length;
   const potChannel = data.options.honeypotChannels.find((c) => c.id === data.honeypot.channel_id);
-
-  // setup progress: one entry per feature this person can manage
-  const setup = [
-    can.guild && { tab: "joinping", label: "Join ping with a channel", done: data.joinPing.enabled && data.joinPing.channels.length > 0 },
-    can.guild && { tab: "honeypot", label: "Honeypot enabled with a channel", done: data.honeypot.enabled && !!data.honeypot.channel_id },
-    can.roles && { tab: "autoroles", label: "At least one autorole", done: data.autoroles.length > 0 },
-    can.messages && { tab: "stickies", label: "At least one sticky message", done: data.stickies.length > 0 },
-  ].filter(Boolean) as { tab: string; label: string; done: boolean }[];
-  const doneCount = setup.filter((s) => s.done).length;
 
   return (
     <>
@@ -222,38 +223,41 @@ export function Server({ id }: { id: string }) {
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
-              <div className="bento">
+              <div className="board">
                 <h2 className="sr-only">Overview</h2>
                 {can.guild && (
-                  <>
-                    <a className="tile" href="#prefix"><h3>Prefix</h3><div className={`glyph${data.prefix.length > 3 ? " long" : ""}`}>{data.prefix}</div><p>Typed before every command</p></a>
-                    <a className="tile lead" href="#honeypot">
+                  <div className="board-row">
+                    <a className="cell lead" href="#honeypot">
                       <h3>Honeypot <Badge on={data.honeypot.enabled} /></h3>
                       <div className="pair">
                         <div><b>{data.honeypot.actions.toLocaleString()}</b>{data.honeypot.actions === 1 ? "softban" : "softbans"}</div>
                         <div><b>{data.honeypot.bans.toLocaleString()}</b>{data.honeypot.bans === 1 ? "ban" : "bans"}</div>
                       </div>
-                      <p>{potChannel ? `Watching #${potChannel.name}` : "No channel chosen yet"}</p>
+                      <p>{potChannel ? `#${potChannel.name}` : "Pick a channel"}</p>
                     </a>
-                    <a className="tile" href="#joinping">
-                      <h3>Join ping <Badge on={data.joinPing.enabled} /></h3>
-                      <div className="num">{data.joinPing.channels.length}</div>
-                      <p>{data.joinPing.channels.length ? data.joinPing.channels.map((c) => `#${c.name}`).join(", ") : "No channels yet"}</p>
-                    </a>
-                  </>
-                )}
-                {can.roles && <a className="tile" href="#autoroles"><h3>Autoroles</h3><div className="num">{data.autoroles.length}</div><p>{humans} for humans, {data.autoroles.length - humans} for bots</p></a>}
-                {can.messages && <a className="tile" href="#stickies"><h3>Sticky messages</h3><div className="num">{data.stickies.length}</div><p>{data.stickies.length ? data.stickies.map((x) => `#${x.name}`).join(", ") : "None set"}</p></a>}
-                {setup.length > 0 && (
-                  <div className="tile setup">
-                    <h3>Setup <span>{doneCount} of {setup.length} done</span></h3>
-                    <ul className="checklist">
-                      {setup.map((x) => (
-                        <li key={x.tab} className={x.done ? "done" : ""}><a href={`#${x.tab}`}><i className="dot" />{x.label}<span className="sr-only">{x.done ? " (done)" : " (not done)"}</span></a></li>
-                      ))}
-                    </ul>
+                    <a className="cell" href="#prefix"><h3>Prefix</h3><div className="usage"><span>{data.prefix}</span>help</div></a>
                   </div>
                 )}
+                <div className="board-row">
+                  {can.guild && (
+                    <a className="cell" href="#joinping">
+                      <h3>Join ping <Badge on={data.joinPing.enabled} /></h3>
+                      <Peek items={data.joinPing.channels.map((c) => [`#${c.name}`])} empty="Add a channel" />
+                    </a>
+                  )}
+                  {can.roles && (
+                    <a className="cell" href="#autoroles">
+                      <h3>Autoroles</h3>
+                      <Peek items={data.autoroles.map((r) => [`@${r.name}`, `${r.type}s`])} empty="Add a role" />
+                    </a>
+                  )}
+                  {can.messages && (
+                    <a className="cell" href="#stickies">
+                      <h3>Sticky messages</h3>
+                      <Peek items={data.stickies.map((x) => [`#${x.name}`, x.content])} empty="Add a message" />
+                    </a>
+                  )}
+                </div>
               </div>
             )}
 

@@ -63,7 +63,7 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 .plain .page-head { margin-top: 0; }
 .plain .top + .content { padding-top: 32px; }
 .shell .top-title { justify-content: center; margin: 0 auto 36px; }
-.side { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 272px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 24px 14px; border-right: 1px solid var(--line); background: #000; }
+.side { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 272px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 24px 14px; background: #000; }
 .side::-webkit-scrollbar { display: none; }
 .side .back, .drawer .back { margin-left: 8px; }
 .side-server { display: flex; align-items: center; gap: 12px; margin: 14px 0 16px; padding: 0 8px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; line-height: 1.3; }
@@ -87,7 +87,7 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 .side-fold > div { min-height: 0; overflow: hidden; margin-left: 20px; padding-left: 8px; border-left: 1px solid var(--line); }
 
 .side-bar { display: none; }
-.drawer { width: min(320px, 86vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: #000; color: var(--fg); overflow-y: auto; }
+.drawer { width: min(320px, 86vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: var(--fg); overflow-y: auto; }
 .drawer[open] { animation: drawer .25s ease-out; }
 .drawer::backdrop { background: rgb(0 0 0 / .65); }
 @keyframes drawer { from { transform: translateX(-100%); } }

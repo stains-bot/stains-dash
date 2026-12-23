@@ -6,7 +6,7 @@ import { assignableRoles } from "../server/perms.js";
 
 type Access = Awaited<ReturnType<typeof guildAccess>>;
 type T = "channel" | "role" | "user" | "text" | "long" | "int" | "bool" | "choice";
-type Field = { name: string; label: string; type: T; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number };
+type Field = { name: string; label: string; type: T; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number; lower?: boolean; word?: boolean };
 type Spec = {
   label: string; group: string; desc: string; perm: "guild" | "roles" | "owner"; table: string;
   mode: "row" | "update" | "list"; fields: Field[]; key?: string[]; stamp?: string; clearable?: boolean;
@@ -36,7 +36,6 @@ const FEATURES: Record<string, Spec> = {
     label: "Mod settings", group: "Moderation", perm: "guild", table: "mod_settings", mode: "row", desc: "Jail, mute roles and the moderation log channel.",
     fields: [ro("jail_role_id", "Jail role"), ch("jail_channel_id", "Jail channel"), ch("log_channel_id", "Mod log channel"), ro("imute_role_id", "Image mute role"), ro("rmute_role_id", "Reaction mute role")],
   },
-  lockdown: { label: "Lockdown channels", group: "Moderation", perm: "guild", table: "lockdown_channels", mode: "list", key: ["channel_id"], desc: "Channels the lockdown command locks.", fields: [ch("channel_id", "Channel", true)] },
   levels: {
     label: "Levels", group: "Engagement", perm: "guild", table: "level_settings", mode: "row", desc: "XP and level-up announcements.",
     fields: [bo("enabled", "Enabled"), ch("channel_id", "Level-up channel"), { name: "message", label: "Level-up message", type: "long" }],
@@ -46,18 +45,13 @@ const FEATURES: Record<string, Spec> = {
     label: "Starboard", group: "Engagement", perm: "guild", table: "starboards", mode: "row", clearable: true, desc: "Reposts popular messages to a channel.",
     fields: [ch("channel_id", "Channel", true), nu("threshold", "Reactions needed", 1, 50, 3), { name: "emoji", label: "Emoji", type: "text", req: true, max: 64, def: "⭐" }],
   },
-  vanity: {
-    label: "Vanity", group: "Automation", perm: "guild", table: "vanity_config", mode: "row", clearable: true, desc: "Gives roles to members who put your vanity in their status.",
-    fields: [{ name: "text", label: "Vanity text", type: "text", req: true, max: 100 }, bo("strict", "Strict matching")],
-  },
-  vanity_roles: { label: "Vanity roles", group: "Automation", perm: "roles", table: "vanity_roles", mode: "list", key: ["role_id"], desc: "Roles given for the vanity.", fields: [ro("role_id", "Role", true)] },
   autoresponders: {
     label: "Autoresponders", group: "Automation", perm: "guild", table: "autoresponders", mode: "list", key: ["word"], desc: "Automatic replies to trigger words.",
-    fields: [{ name: "word", label: "Trigger", type: "text", req: true, max: 100 }, { name: "response", label: "Response", type: "long", req: true }],
+    fields: [{ name: "word", label: "Trigger", type: "text", req: true, max: 100, lower: true }, { name: "response", label: "Response", type: "long", req: true }],
   },
   aliases: {
     label: "Aliases", group: "Automation", perm: "guild", table: "aliases", mode: "list", key: ["alias"], desc: "Custom shortcuts for commands.",
-    fields: [{ name: "alias", label: "Alias", type: "text", req: true, max: 50 }, { name: "command", label: "Command", type: "text", req: true, max: 200 }],
+    fields: [{ name: "alias", label: "Alias", type: "text", req: true, max: 32, lower: true, word: true }, { name: "command", label: "Command", type: "text", req: true, max: 200 }],
   },
   imgonly: { label: "Image-only channels", group: "Automation", perm: "guild", table: "imgonly_channels", mode: "list", key: ["channel_id"], desc: "Channels where only images are allowed.", fields: [ch("channel_id", "Channel", true)] },
   tickets: {
@@ -206,7 +200,11 @@ export function POST(req: Request) {
       }
       case "addItem": {
         if (s.mode !== "list") break;
-        const v = s.fields.map((f) => clean(f, b[f.name], a));
+        const v = s.fields.map((f) => {
+          const value = clean(f, b[f.name], a);
+          if (f.word && /\s/.test(String(value))) throw bad(`${f.label} must be one word.`);
+          return f.lower ? String(value).toLowerCase() : value; // the bot matches these in lowercase
+        });
         const all = s.stamp ? [...cols, s.stamp] : cols;
         const rest = cols.filter((c) => !key.includes(c));
         await pool.query(

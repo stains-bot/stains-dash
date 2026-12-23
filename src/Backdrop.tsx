@@ -20,9 +20,9 @@ export function Backdrop({ strength }: { strength: number }) {
   }, []);
   return (
     <div aria-hidden>
-      <div className="glows"><i /><i /><i /><b className="grain" /></div>
       {/* unmounted once it has faded out, so the shader stops running */}
       {opacity > 0 && <div className="silk" style={{ opacity: opacity * strength }}><Silk mouse={false} color="#4a577f" intensity={1.8} /></div>}
+      <div className="glows"><i /><i /><i /><b className="grain" /></div>
     </div>
   );
 }

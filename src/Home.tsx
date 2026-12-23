@@ -17,7 +17,7 @@ function Hero({ title, chips = [], tall, children }: { title: ReactNode; chips?:
     <header className={`hero${tall ? " tall" : ""}`}>
       <div className="hero-text"><h1>{title}</h1>{children}</div>
       <div className="hero-art" aria-hidden>
-        <img src="/mascot.webp" alt="" width="353" height="400" draggable={false} />
+        <img src="/mascot-fade.webp" alt="" width="353" height="400" draggable={false} />
         {chips.map(([icon, label]) => <span key={label} className="chip"><Tile icon={icon} />{label}</span>)}
       </div>
     </header>

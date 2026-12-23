@@ -52,7 +52,7 @@ export function Sidebar({ name, icon, groups, active }: { name: string; icon: Re
   );
   return (
     <>
-      <aside className="side">{head}<Groups groups={groups} active={active} /></aside>
+      <aside className="side"><div>{head}<Groups groups={groups} active={active} /></div></aside>
       <div className="side-bar">
         <button type="button" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
           <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M4 12h16M4 17h16" /></svg>

@@ -64,6 +64,9 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 .plain .top + .content { padding-top: 32px; }
 .shell .top-title { justify-content: center; margin: 0 auto 36px; }
 .side { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 272px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 24px 14px; background: #000; }
+/* halfway down the screen; auto margins still let it scroll from the top when it is taller than the window */
+.side { display: flex; flex-direction: column; }
+.side > div { margin-block: auto; }
 .side::-webkit-scrollbar { display: none; }
 .side .back, .drawer .back { margin-left: 8px; }
 .side-server { display: flex; align-items: center; gap: 12px; margin: 14px 0 16px; padding: 0 8px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; line-height: 1.3; }

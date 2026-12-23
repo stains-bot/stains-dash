@@ -1,4 +1,4 @@
-import { assertDashboardAccess } from "../server/blacklist.js";
+import { assertNotBlacklisted } from "../server/blacklist.js";
 import { asUser, botGuildIds, type PartialGuild } from "../server/discord.js";
 import { currentSession, HttpError, json } from "../server/http.js";
 import { isOwner } from "../server/owner.js";
@@ -15,7 +15,7 @@ export function GET(req: Request) {
   return json(async () => {
     const session = currentSession(req);
     if (!session) throw new HttpError(401, "Log in first.");
-    await assertDashboardAccess(session.userId);
+    await assertNotBlacklisted(session.userId);
 
     const [mine, botIds] = await Promise.all([
       asUser<CountedGuild[]>(session.token, "/users/@me/guilds?with_counts=true"),

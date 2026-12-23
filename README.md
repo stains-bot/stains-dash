@@ -19,6 +19,7 @@ Plain `vite` serves only the pages, not the `api/` functions.
 - `server/` shared server code (secrets stay here)
 
 ## Notes
+- Anyone can log in, except users on the bot's blacklist. People only see servers they can manage.
 - Permissions: Manage Server (prefix, join ping, honeypot), Manage Roles (autoroles), Manage Messages (stickies).
 - The bot's "fake permissions" are not honoured here; only real Discord permissions.
 - Choosing a honeypot channel here does not post the bot's counter message. `honeypot setup` in Discord does.

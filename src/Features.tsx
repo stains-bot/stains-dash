@@ -4,7 +4,7 @@ import { Card } from "./Card";
 import { Page } from "./Page";
 import { Confirm } from "./Server";
 
-type Opt = { id: string; name: string };
+type Opt = { id: string; name: string; ok?: boolean };
 type Field = { name: string; label: string; type: string; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number };
 type Data = {
   label: string; desc: string; mode: "row" | "update" | "list"; fields: Field[]; clearable: boolean;
@@ -26,7 +26,7 @@ function Input({ f, value, o }: { f: Field; value: unknown; o: Data["options"] }
   }
   let control;
   if (f.type === "channel" || f.type === "role" || f.type === "choice") {
-    const list = f.type === "channel" ? o.channels : f.type === "role" ? o.roles : (f.opts ?? []).map((x) => ({ id: x, name: x }));
+    const list = f.type === "channel" ? o.channels : f.type === "role" ? o.roles.filter((r) => r.ok || r.id === v) : (f.opts ?? []).map((x) => ({ id: x, name: x }));
     control = (
       <select name={f.name} defaultValue={v} required={f.req}>
         {f.req ? <option value="" disabled>Choose…</option> : <option value="">None</option>}

@@ -2,6 +2,7 @@ import { guildAccess } from "../server/access.js";
 import { pool, rows } from "../server/db.js";
 import { asBot, DiscordError } from "../server/discord.js";
 import { HttpError, json, sameOrigin } from "../server/http.js";
+import { assignableRoles } from "../server/perms.js";
 
 type Access = Awaited<ReturnType<typeof guildAccess>>;
 type T = "channel" | "role" | "user" | "text" | "long" | "int" | "bool" | "choice";
@@ -70,7 +71,11 @@ const spec = (id: string) => (Object.prototype.hasOwnProperty.call(FEATURES, id)
 const allowed = (a: Access, s: Spec) => (s.perm === "owner" ? a.guild.owner_id === a.session.userId : a.can[s.perm]);
 const bad = (m: string) => new HttpError(400, m);
 
-function clean(f: Field, raw: unknown, a: Access): unknown {
+/** Roles this person may have the bot give out: below both their own top role and the bot's, as with autoroles. */
+const grantable = (a: Access) => new Set(assignableRoles(a.guildId, a.guild.owner_id, a.roles, a.member, a.bot).map((r) => r.id));
+
+/** `saved` is the value already stored, so a form can be saved without touching a role set by someone higher up. */
+function clean(f: Field, raw: unknown, a: Access, saved?: unknown): unknown {
   const s = typeof raw === "string" ? raw.trim() : raw;
   if (f.type === "bool") return s === true || s === "true";
   if (s === undefined || s === null || s === "") {
@@ -79,7 +84,7 @@ function clean(f: Field, raw: unknown, a: Access): unknown {
   }
   switch (f.type) {
     case "channel": if (!a.textChannels.some((c) => c.id === s)) throw bad(`Pick a valid channel for ${f.label}.`); return s;
-    case "role": if (!a.roles.some((r) => r.id === s && r.id !== a.guildId)) throw bad(`Pick a valid role for ${f.label}.`); return s;
+    case "role": if (s !== saved && !grantable(a).has(String(s))) throw bad(`${f.label} must be below both your top role and the bot's.`); return s;
     case "user": if (!/^\d{15,22}$/.test(String(s))) throw bad(`${f.label} must be a Discord ID.`); return String(s);
     case "int": {
       const n = Number(s);
@@ -106,12 +111,13 @@ export function GET(req: Request) {
     const s = spec(fid);
     if (!s || !allowed(a, s)) throw new HttpError(403, "You don't have permission for that.");
     const data = await rows<Record<string, unknown>>(`SELECT ${s.fields.map((f) => f.name).join(", ")} FROM ${s.table} WHERE guild_id = $1 LIMIT 200`, [a.guildId]);
+    const ok = grantable(a);
     return {
       label: s.label, desc: s.desc, mode: s.mode, fields: s.fields, clearable: s.clearable ?? false,
       row: s.mode === "list" ? null : (data[0] ?? null), items: s.mode === "list" ? data : [],
       options: {
         channels: a.textChannels.map((c) => ({ id: c.id, name: c.name })),
-        roles: a.roles.filter((r) => r.id !== a.guildId).map((r) => ({ id: r.id, name: r.name })),
+        roles: a.roles.filter((r) => r.id !== a.guildId).map((r) => ({ id: r.id, name: r.name, ok: ok.has(r.id) })),
       },
     };
   });
@@ -180,7 +186,8 @@ export function POST(req: Request) {
     switch (action) {
       case "saveRow": {
         if (s.mode === "list") break;
-        const v = s.fields.map((f) => clean(f, b[f.name], a));
+        const [saved] = await rows<Record<string, unknown>>(`SELECT ${cols.join(", ")} FROM ${s.table} WHERE guild_id = $1`, [a.guildId]);
+        const v = s.fields.map((f) => clean(f, b[f.name], a, saved?.[f.name]));
         if (s.mode === "update") {
           const r = await pool.query(`UPDATE ${s.table} SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(", ")} WHERE guild_id = $1`, [a.guildId, ...v]);
           if (!r.rowCount) throw new HttpError(409, "Set this up with the bot in Discord first, then edit it here.");

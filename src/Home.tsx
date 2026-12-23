@@ -1,13 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError } from "./api";
+import { Tile } from "./Art";
+import { spotlight } from "./Card";
 import { Icon } from "./icons";
-import { Band, initials } from "./Page";
+import { Arc, initials } from "./Page";
 
 type Guild = {
   id: string; name: string; icon: string | null; banner: string | null;
   role: "owner" | "admin" | null; members: number | null;
 };
 type Data = { name: string; admin?: boolean; guilds: Guild[] };
+
+/** Same layout as the website's hero: text on the left, floating chips on the right, here around the mascot. */
+function Hero({ title, chips = [], tall, children }: { title: ReactNode; chips?: [icon: string, label: string][]; tall?: boolean; children: ReactNode }) {
+  return (
+    <header className={`hero${tall ? " tall" : ""}`}>
+      <div className="hero-text"><h1>{title}</h1>{children}</div>
+      <div className="hero-art" aria-hidden>
+        <img src="/mascot.webp" alt="" width="353" height="400" draggable={false} />
+        {chips.map(([icon, label]) => <span key={label} className="chip"><Tile icon={icon} />{label}</span>)}
+      </div>
+    </header>
+  );
+}
 
 export function Home() {
   const [data, setData] = useState<Data | null>(null);
@@ -29,25 +44,32 @@ export function Home() {
     const denied = blockedAtLogin || error?.status === 403;
     const message = blockedAtLogin ? "You are blacklisted and can't use the dashboard." : error?.status === 401 ? "Log in to manage your servers." : error?.message;
     return (
-      <Band title="stains dashboard" tall>
+      <Hero tall title={<><span className="text-grad">stains</span> dashboard</>} chips={[["honeypot", "moderation"], ["f-antinuke", "antinuke"], ["f-levels", "levels"]]}>
         <p>{message}</p>
-        {!denied && <div className="actions"><a className="btn dark" href="/api/auth/login">Log in with Discord</a></div>}
-        {denied && !blockedAtLogin && <form method="post" action="/api/auth/logout"><button className="btn dark">Log out</button></form>}
-      </Band>
+        {!denied && <div className="actions"><a className="pill" href="/api/auth/login">Log in with Discord</a></div>}
+        {denied && !blockedAtLogin && <form method="post" action="/api/auth/logout"><button className="pill">Log out</button></form>}
+      </Hero>
     );
   }
 
+  const members = data?.guilds.reduce((sum, g) => sum + (g.members ?? 0), 0) ?? 0;
+  const owned = data?.guilds.filter((g) => g.role === "owner").length ?? 0;
+  const chips: [string, string][] = data?.guilds.length
+    ? [["overview", `${data.guilds.length} ${data.guilds.length === 1 ? "server" : "servers"}`], ["members", `${members.toLocaleString()} members`], ["f-starboard", `${owned} owned`]]
+    : [];
+
   return (
     <>
-      <Band title="Your servers">
+      <Hero title={<>Your <span className="text-grad">servers</span></>} chips={chips}>
         {data ? <p>Signed in as <b>{data.name}</b></p> : <p>Loading…</p>}
         {data && (
           <form className="actions" method="post" action="/api/auth/logout">
-            {data.admin && <a className="btn dark" href="/?admin=1">Owner panel</a>}
-            <button className="btn line">Log out</button>
+            {data.admin && <a className="pill" href="/?admin=1">Owner panel</a>}
+            <button className="pill">Log out</button>
           </form>
         )}
-      </Band>
+      </Hero>
+      <Arc />
 
       <div className="content">
         {!data && <div className="srv-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel srv-skel" />)}</div>}
@@ -58,7 +80,7 @@ export function Home() {
 
         <div className="srv-grid">
           {shown.map((g) => (
-            <a key={g.id} className="srv" href={`/?server=${g.id}`}>
+            <a key={g.id} className="card srv" onMouseMove={spotlight} href={`/?server=${g.id}`}>
               {/* no banner: fall back to the server's own icon, enlarged and blurred */}
               <div className="srv-banner">
                 {(g.banner || g.icon) && <img className={g.banner ? "" : "blur"} src={g.banner ?? g.icon ?? ""} alt="" loading="lazy" />}

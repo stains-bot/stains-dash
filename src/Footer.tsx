@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BOT_NAME, SITE_URL, SUPPORT_URL } from "./config";
 
 const DiscordIcon = () => (
@@ -6,19 +7,49 @@ const DiscordIcon = () => (
   </svg>
 );
 
+function Column({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <nav className="foot-col" aria-label={title}>
+      <h3>{title}</h3>
+      {children}
+    </nav>
+  );
+}
+
 export function Footer() {
   return (
     <footer className="foot">
-      <nav aria-label="Links">
-        <a href={`${SITE_URL}/commands`}>Commands</a>
-        <a href={`${SITE_URL}/embeds`}>Embed Builder</a>
-        <a href={`${SITE_URL}/status`}>Status</a>
-        <a href={SUPPORT_URL}>Support Server</a>
-        <a href={`${SITE_URL}/terms`}>Terms</a>
-        <a href={`${SITE_URL}/privacy`}>Privacy</a>
-      </nav>
-      <a className="foot-buy" href={SUPPORT_URL}><DiscordIcon />Purchase Whitelist</a>
-      <p>© {new Date().getFullYear()} {BOT_NAME}. Not affiliated with Discord Inc.</p>
+      <div className="foot-card">
+        <img className="foot-art" src="/hearth.webp" alt="" aria-hidden="true" draggable={false} />
+        <div className="foot-body">
+          <div className="foot-top">
+            <div className="foot-about">
+              <span>{BOT_NAME}</span>
+              <p>Moderation, voice channels and giveaways for Discord servers.</p>
+              <a className="foot-cta" href={SUPPORT_URL}><DiscordIcon />Purchase Whitelist</a>
+            </div>
+            <div className="foot-cols">
+              <Column title="Product">
+                <a href={`${SITE_URL}/commands`}>Commands</a>
+                <a href={`${SITE_URL}/embeds`}>Embed Builder</a>
+                <a href={`${SITE_URL}/status`}>Status</a>
+              </Column>
+              <Column title="Resources">
+                <a href={SUPPORT_URL}>Support Server</a>
+                <a href={SUPPORT_URL}>Purchase</a>
+              </Column>
+              <Column title="Legal">
+                <a href={`${SITE_URL}/terms`}>Terms of Service</a>
+                <a href={`${SITE_URL}/privacy`}>Privacy Policy</a>
+              </Column>
+            </div>
+          </div>
+          <div className="foot-bottom">
+            <p>© {new Date().getFullYear()} {BOT_NAME}. All rights reserved.</p>
+            <p>Not affiliated with Discord Inc.</p>
+          </div>
+        </div>
+      </div>
     </footer>
   );
 }

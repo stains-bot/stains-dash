@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
-import { Band, Page } from "./Page";
+import { Arc, Page, Tabs, Top } from "./Page";
 import { Confirm } from "./Server";
 
 type Person = { user_id: string; name: string | null; reason?: string | null; ts?: string };
@@ -48,7 +48,7 @@ export function Admin() {
   const load = useCallback(() => api<Data>(`/api/admin?section=${section}`).then(setD, (e: Error) => setNotice({ ok: false, text: e.message })), [section]);
   useEffect(() => { setD(null); load(); }, [load]);
   // keep the open tab visible when the tabs have to scroll sideways
-  useEffect(() => document.querySelector(".folders .on")?.scrollIntoView({ inline: "center", block: "nearest" }), [section]);
+  useEffect(() => document.querySelector(".tabs .on")?.scrollIntoView({ inline: "center", block: "nearest" }), [section]);
 
   async function act(action: string, fields: object = {}) {
     setBusy(true);
@@ -87,9 +87,12 @@ export function Admin() {
   return (
     <>
       {notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>}
-      <Band title="Owner panel" back label="Owner sections" tabs={TABS.map(([id, label, icon]) => ({ href: `#${id}`, label, icon, on: id === section }))} />
+      <Top title="Owner panel">
+        <Tabs label="Owner sections" tabs={TABS.map(([id, label, icon]) => ({ href: `#${id}`, label, icon, on: id === section }))} />
+      </Top>
+      <Arc />
       <div className="content">
-        <Page title={active[1]} desc={active[3]} wide={section === "overview"}>
+        <Page icon={active[2]} title={active[1]} desc={active[3]} wide={section === "overview"}>
           {!d ? <div className="skel" /> : (
             <fieldset disabled={busy}>
               {section === "overview" && (

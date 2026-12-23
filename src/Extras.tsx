@@ -72,7 +72,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
 
   const [title, desc] = HEAD[tab];
   const wide = tab === "modlog" || tab === "stats";
-  if (!d) return <Page title={title} desc={desc} wide={wide}><div className="skel" /></Page>;
+  if (!d) return <Page icon={tab} title={title} desc={desc} wide={wide}><div className="skel" /></Page>;
 
   const messages = (kind: "welcome" | "boost", name: string, items: Msg[]) => {
     const save = (e: FormEvent<HTMLFormElement>) => {
@@ -111,7 +111,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
 
   return (
     <fieldset disabled={busy}>
-      <Page title={title} desc={desc} wide={wide}>
+      <Page icon={tab} title={title} desc={desc} wide={wide}>
         {tab === "welcome" && (
           <>
             {messages("welcome", "Welcome messages", d.welcome ?? [])}

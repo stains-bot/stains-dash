@@ -74,7 +74,7 @@ export function Feature({ id, guild, notify }: { id: string; guild: string; noti
 
   return (
     <fieldset disabled={busy} key={version}>
-      <Page title={d.label} desc={d.desc}>
+      <Page icon={`f-${id}`} title={d.label} desc={d.desc}>
         <Card>
           {d.mode === "list" ? (
             <>

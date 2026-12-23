@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "./api";
-import { Card } from "./Card";
+import { Card, spotlight } from "./Card";
 import { Extra } from "./Extras";
 import { Feature } from "./Features";
-import { Icon } from "./icons";
-import { Badge, Band, initials, Page } from "./Page";
+import { Diagram, Rows, Shield, Tile } from "./Art";
+import { Arc, Badge, initials, Page, Tabs, Top } from "./Page";
 
 type Item = { id: string; name: string };
 type Data = {
@@ -23,7 +23,7 @@ type FeatureMeta = { id: string; label: string; group: string };
 
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 
-// one icon per folder tab; unknown folders fall back to the sliders icon
+// one icon per folder; unknown folders fall back to the sliders icon
 const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels" };
 
 /** Turns a submitted form into { name: value }, with checkboxes as true/false. */
@@ -80,14 +80,14 @@ function StickyForm({ channels, onSubmit }: { channels: Item[]; onSubmit: Submit
   );
 }
 
-/** First few saved items for an overview cell, or a prompt to add one. */
-function Peek({ items, empty }: { items: string[][]; empty: string }) {
-  if (!items.length) return <p className="todo">{empty}</p>;
+/** Overview card with an illustration, linking to its settings page. */
+function Feat({ tab, title, desc, on, size, children }: { tab: string; title: string; desc: string; on?: boolean; size: string; children: ReactNode }) {
   return (
-    <ul className="peek">
-      {items.slice(0, 4).map(([name, note], i) => <li key={i}><b>{name}</b>{note && <span>{note}</span>}</li>)}
-      {items.length > 4 && <li><span>and {items.length - 4} more</span></li>}
-    </ul>
+    <a className={`card feat ${size}`} href={`#${tab}`} onMouseMove={spotlight}>
+      <h3>{title}{on !== undefined && <Badge on={on} />}</h3>
+      <p>{desc}</p>
+      <div className="art">{children}</div>
+    </a>
   );
 }
 
@@ -110,7 +110,7 @@ export function Server({ id }: { id: string }) {
 
   // keep the current folder and page visible when the tabs have to scroll sideways
   useEffect(() => {
-    document.querySelectorAll(".folders .on, .subtabs .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+    document.querySelectorAll(".tabs .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
   }, [tab, data, features]);
 
   // notices show as a toast that clears itself
@@ -172,7 +172,7 @@ export function Server({ id }: { id: string }) {
     return (
       <>
         {toast}
-        <Band title={notice ? "Couldn't open this server" : "Loading…"} back />
+        <Top title={notice ? "Couldn't open this server" : "Loading…"} />
         {!notice && <div className="content"><div className="skel" /></div>}
       </>
     );
@@ -203,66 +203,62 @@ export function Server({ id }: { id: string }) {
   return (
     <>
       {toast}
-      <Band
-        title={data.name} back label="Folders"
-        icon={<span className="band-icon">{data.icon ? <img src={data.icon} alt="" /> : initials(data.name)}</span>}
-        tabs={groups.map((g) => ({ href: `#${g.tabs[0][0]}`, label: g.title, icon: GROUP_ICONS[g.title] ?? "feature", on: g === activeGroup }))}
-      />
+      <Top title={data.name} icon={<span className="top-icon">{data.icon ? <img src={data.icon} alt="" /> : initials(data.name)}</span>}>
+        <Tabs label="Folders" tabs={groups.map((g) => ({ href: `#${g.tabs[0][0]}`, label: g.title, icon: GROUP_ICONS[g.title] ?? "feature", on: g === activeGroup }))} />
+        {activeGroup.tabs.length > 1 && (
+          <Tabs small label={`${activeGroup.title} pages`} tabs={activeGroup.tabs.map(([tid, label]) => ({ href: `#${tid}`, label, icon: tid, on: tid === active }))} />
+        )}
+      </Top>
+      <Arc />
 
       <div className="content">
-        {activeGroup.tabs.length > 1 && (
-          <nav className="subtabs" aria-label={`${activeGroup.title} pages`}>
-            {activeGroup.tabs.map(([tid, label]) => (
-              <a key={tid} href={`#${tid}`} className={tid === active ? "on" : undefined} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
-            ))}
-          </nav>
-        )}
-
         <section>
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
-              <div className="board">
+              <div className="feats">
                 <h2 className="sr-only">Overview</h2>
                 {can.guild && (
-                  <div className="board-row">
-                    <a className="cell lead" href="#honeypot">
-                      <h3>Honeypot <Badge on={data.honeypot.enabled} /></h3>
-                      <div className="pair">
+                  <div className="feat-row">
+                    <Feat tab="honeypot" size="s4" title="Honeypot" on={data.honeypot.enabled} desc={potChannel ? `Watching #${potChannel.name} for spam bots and raiders.` : "Pick a channel to start catching spam bots."}>
+                      <Shield on={data.honeypot.enabled} />
+                      <div className="counts">
                         <div><b>{data.honeypot.actions.toLocaleString()}</b>{data.honeypot.actions === 1 ? "softban" : "softbans"}</div>
                         <div><b>{data.honeypot.bans.toLocaleString()}</b>{data.honeypot.bans === 1 ? "ban" : "bans"}</div>
                       </div>
-                      <p>{potChannel ? `#${potChannel.name}` : "Pick a channel"}</p>
-                    </a>
-                    <a className="cell" href="#prefix"><h3>Prefix</h3><div className="usage"><span>{data.prefix}</span>help</div></a>
+                    </Feat>
+                    <Feat tab="joinping" size="s8" title="Join ping" on={data.joinPing.enabled} desc="New members get pinged in these channels.">
+                      <Diagram icon="joinping" glyph="#" items={data.joinPing.channels.map((c) => c.name)} empty="Add a channel" />
+                    </Feat>
                   </div>
                 )}
-                <div className="board-row">
-                  {can.guild && (
-                    <a className="cell" href="#joinping">
-                      <h3>Join ping <Badge on={data.joinPing.enabled} /></h3>
-                      <Peek items={data.joinPing.channels.map((c) => [`#${c.name}`])} empty="Add a channel" />
-                    </a>
-                  )}
+                <div className="feat-row">
                   {can.roles && (
-                    <a className="cell" href="#autoroles">
-                      <h3>Autoroles</h3>
-                      <Peek items={data.autoroles.map((r) => [`@${r.name}`, `${r.type}s`])} empty="Add a role" />
-                    </a>
+                    <Feat tab="autoroles" size="s5" title="Autoroles" desc="Given to members and bots as soon as they join.">
+                      <Diagram icon="autoroles" glyph="@" items={data.autoroles.map((r) => r.name)} empty="Add a role" />
+                    </Feat>
                   )}
                   {can.messages && (
-                    <a className="cell" href="#stickies">
-                      <h3>Sticky messages</h3>
-                      <Peek items={data.stickies.map((x) => [`#${x.name}`, x.content])} empty="Add a message" />
-                    </a>
+                    <Feat tab="stickies" size="s4" title="Sticky messages" desc="Kept at the bottom of their channel.">
+                      <Rows>
+                        {data.stickies.slice(0, 3).map((x) => <div key={x.id} className="row"><Tile icon="stickies" /><span><b>#{x.name}</b>{x.content}</span></div>)}
+                        {data.stickies.length > 3 && <div className="row more">+{data.stickies.length - 3} more</div>}
+                        {!data.stickies.length && <div className="row ghost"><Tile glyph="+" /><span><b>Add a message</b>None set yet</span></div>}
+                      </Rows>
+                    </Feat>
+                  )}
+                  {can.guild && (
+                    <Feat tab="prefix" size="s3" title="Prefix" desc="Typed before every command.">
+                      <div className="keys"><kbd>{data.prefix}</kbd><span>help</span></div>
+                    </Feat>
                   )}
                 </div>
               </div>
             )}
 
             {active === "prefix" && (
-              <Page title="Prefix" desc="The character(s) members type before a command.">
+              <Page icon="prefix" title="Prefix" desc="The character(s) members type before a command.">
                 <Card>
                   <form onSubmit={submit("setPrefix")}>
                     <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
@@ -274,7 +270,7 @@ export function Server({ id }: { id: string }) {
             )}
 
             {active === "joinping" && (
-              <Page title="Join ping" desc="Ghost pings new members in the channels you choose." badge={data.joinPing.enabled}>
+              <Page icon="joinping" title="Join ping" desc="Ghost pings new members in the channels you choose." badge={data.joinPing.enabled}>
                 <Card>
                   <div className="setting">
                     <Toggle checked={data.joinPing.enabled} onChange={(v) => run("setJoinPing", { enabled: v })} label={data.joinPing.enabled ? "Enabled" : "Disabled"} />
@@ -282,7 +278,7 @@ export function Server({ id }: { id: string }) {
                   <hr className="divider" />
                   <ul>
                     {data.joinPing.channels.map((c) => (
-                      <li key={c.id}>#{c.name}<Confirm onConfirm={() => run("removeJoinPingChannel", { channel: c.id })} /></li>
+                      <li key={c.id}><span className="item"><Tile glyph="#" />{c.name}</span><Confirm onConfirm={() => run("removeJoinPingChannel", { channel: c.id })} /></li>
                     ))}
                   </ul>
                   {!data.joinPing.channels.length && <p className="empty">No channels yet. Add one below.</p>}
@@ -295,7 +291,7 @@ export function Server({ id }: { id: string }) {
             )}
 
             {active === "honeypot" && (
-              <Page title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled}>
+              <Page icon="honeypot" title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled}>
                 <div className="stats">
                   <div className="stat"><div className="label">Softbans</div><div className="value">{data.honeypot.actions}</div></div>
                   <div className="stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
@@ -322,12 +318,12 @@ export function Server({ id }: { id: string }) {
             )}
 
             {active === "autoroles" && (
-              <Page title="Autoroles" desc="Roles given automatically when someone joins.">
+              <Page icon="autoroles" title="Autoroles" desc="Roles given automatically when someone joins.">
                 <Card>
                   <ul>
                     {data.autoroles.map((r) => (
                       <li key={`${r.id}-${r.type}`}>
-                        <span>@{r.name} <span className="badge">{r.type}s</span></span>
+                        <span className="item"><Tile glyph="@" />{r.name}<span className="badge">{r.type}s</span></span>
                         <Confirm onConfirm={() => run("removeAutorole", { role: r.id, type: r.type })} />
                       </li>
                     ))}
@@ -343,12 +339,12 @@ export function Server({ id }: { id: string }) {
             )}
 
             {active === "stickies" && (
-              <Page title="Sticky messages" desc="Messages the bot keeps at the bottom of a channel.">
+              <Page icon="stickies" title="Sticky messages" desc="Messages the bot keeps at the bottom of a channel.">
                 <Card>
                   <ul>
                     {data.stickies.map((s) => (
                       <li key={s.id}>
-                        <span><b>#{s.name}</b><br /><span className="dim">{s.content.slice(0, 80)}{s.content.length > 80 ? "…" : ""}</span></span>
+                        <span className="item"><Tile icon="stickies" /><span><b>#{s.name}</b><br /><span className="dim">{s.content.slice(0, 80)}{s.content.length > 80 ? "…" : ""}</span></span></span>
                         <Confirm onConfirm={() => run("removeSticky", { channel: s.id })} />
                       </li>
                     ))}

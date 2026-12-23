@@ -64,7 +64,7 @@ function commandName(_a: Access, v: Record<string, unknown>) {
 
 const FEATURES: Record<string, Spec> = {
   antinuke: {
-    label: "Antinuke", group: "Security", perm: "owner", table: "antinuke_config", mode: "row",
+    label: "Antinuke", group: "Moderation", perm: "owner", table: "antinuke_config", mode: "row",
     desc: "Punishes members who ban, kick or delete channels and roles too fast. Server owner only.",
     fields: [bo("enabled", "Enabled"), nu("ban_threshold", "Bans before action", 1, 20, 3), how("ban_do", "On mass bans"),
       nu("kick_threshold", "Kicks before action", 1, 20, 3), how("kick_do", "On mass kicks"),
@@ -72,8 +72,8 @@ const FEATURES: Record<string, Spec> = {
       nu("role_threshold", "Role deletes before action", 1, 20, 3), how("role_do", "On mass role deletes"),
       how("botadd_do", "On bot added"), how("vanity_do", "On vanity change"), nu("heat_window", "Heat window (seconds)", 10, 3600, 60)],
   },
-  antinuke_whitelist: { label: "Antinuke whitelist", group: "Security", perm: "owner", table: "antinuke_whitelist", mode: "list", key: ["user_id"], stamp: "added_by", desc: "Members the antinuke ignores. Server owner only.", fields: [uid()] },
-  antinuke_admins: { label: "Antinuke admins", group: "Security", perm: "owner", table: "antinuke_admins", mode: "list", key: ["user_id"], stamp: "added_by", desc: "Members allowed to change antinuke settings in Discord. Server owner only.", fields: [uid()] },
+  antinuke_whitelist: { label: "Antinuke whitelist", group: "Moderation", perm: "owner", table: "antinuke_whitelist", mode: "list", key: ["user_id"], stamp: "added_by", desc: "Members the antinuke ignores. Server owner only.", fields: [uid()] },
+  antinuke_admins: { label: "Antinuke admins", group: "Moderation", perm: "owner", table: "antinuke_admins", mode: "list", key: ["user_id"], stamp: "added_by", desc: "Members allowed to change antinuke settings in Discord. Server owner only.", fields: [uid()] },
   mod_settings: {
     label: "Mod settings", group: "Moderation", perm: "guild", table: "mod_settings", mode: "row", desc: "Jail, mute roles and the moderation log channel.",
     fields: [ro("jail_role_id", "Jail role"), ch("jail_channel_id", "Jail channel"), ch("log_channel_id", "Mod log channel"), ro("imute_role_id", "Image mute role"), ro("rmute_role_id", "Reaction mute role")],
@@ -88,37 +88,37 @@ const FEATURES: Record<string, Spec> = {
     fields: [ch("channel_id", "Channel", true), nu("threshold", "Reactions needed", 1, 50, 3), { name: "emoji", label: "Emoji", type: "text", req: true, max: 64, def: "⭐" }],
   },
   autoresponders: {
-    label: "Autoresponders", stale: true, group: "Messages", perm: "guild", table: "autoresponders", mode: "list", key: ["word"], desc: "Automatic replies to trigger words.",
+    label: "Autoresponders", stale: true, group: "Automation", perm: "guild", table: "autoresponders", mode: "list", key: ["word"], desc: "Automatic replies to trigger words.",
     fields: [{ name: "word", label: "Trigger", type: "text", req: true, max: 100, lower: true }, { name: "response", label: "Response", type: "long", req: true }],
   },
   aliases: {
-    label: "Aliases", group: "Commands", perm: "guild", table: "aliases", mode: "list", key: ["alias"], desc: "Custom shortcuts for commands.",
+    label: "Aliases", group: "General", perm: "guild", table: "aliases", mode: "list", key: ["alias"], desc: "Custom shortcuts for commands.",
     fields: [{ name: "alias", label: "Alias", type: "text", req: true, max: 32, lower: true, word: true }, { name: "command", label: "Command", type: "text", req: true, max: 200 }],
   },
-  imgonly: { label: "Image-only channels", stale: true, group: "Messages", perm: "guild", table: "imgonly_channels", mode: "list", key: ["channel_id"], desc: "Channels where only images are allowed.", fields: [ch("channel_id", "Channel", true)] },
+  imgonly: { label: "Image-only channels", stale: true, group: "Automation", perm: "guild", table: "imgonly_channels", mode: "list", key: ["channel_id"], desc: "Channels where only images are allowed.", fields: [ch("channel_id", "Channel", true)] },
   tickets: {
     label: "Ticket settings", group: "Automation", perm: "guild", table: "ticket_config", mode: "update", desc: "Tweak tickets. The panel itself is created with the bot's ticket setup command first.",
     fields: [ch("log_channel_id", "Log channel"), bo("transcripts", "Send transcripts"), bo("allow_multiple", "Allow multiple tickets per member"), bo("autoclose_enabled", "Auto-close inactive tickets"), nu("autoclose_minutes", "Auto-close after (minutes)", 5, 43200, 1440)],
   },
-  stats_tracking: { label: "Stats tracking", stale: true, group: "Automation", perm: "guild", table: "server_stats_config", mode: "row", desc: "Records server activity for the stats commands.", fields: [bo("enabled", "Enabled")] },
+  stats_tracking: { label: "Stats tracking", stale: true, group: "General", perm: "guild", table: "server_stats_config", mode: "row", desc: "Records server activity for the stats commands.", fields: [bo("enabled", "Enabled")] },
   warn_punishments: {
     label: "Warning punishments", group: "Moderation", perm: "guild", table: "warn_punishments", mode: "list", key: ["warns"], prepare: punishment,
     desc: "What happens when a member reaches a number of warnings. Durations look like 30m, 12h or 7d and only apply to timeouts.",
     fields: [nu("warns", "Warnings", 1, 50, 3), { name: "action", label: "Punishment", type: "choice", req: true, opts: ["timeout", "kick", "ban"], def: "timeout" }, { name: "duration", label: "Timeout length", type: "text", max: 10, def: "1h" }],
   },
   logging: {
-    label: "Log channels", stale: true, group: "Logging", perm: "guild", table: "log_channels", mode: "list", key: ["channel_id", "event"], desc: "Where the bot logs what happens in your server.",
+    label: "Log channels", stale: true, group: "Moderation", perm: "guild", table: "log_channels", mode: "list", key: ["channel_id", "event"], desc: "Where the bot logs what happens in your server.",
     fields: [{ ...ch("channel_id", "Channel", true), needs: [P.SEND_MESSAGES | P.EMBED_LINKS | P.MANAGE_WEBHOOKS, "Send Messages, Embed Links and Manage Webhooks"] },
       { name: "event", label: "Event", type: "choice", req: true, all: "everything", def: "everything", opts: ["everything", "messages", "members", "roles", "channels", "invites", "emojis", "voice"] }],
   },
-  log_ignores: { label: "Ignored in logs", stale: true, group: "Logging", perm: "guild", table: "log_ignores", mode: "list", key: ["target_id"], desc: "Members and channels the logs skip.", fields: [{ name: "target_id", label: "Member or channel ID", type: "user", req: true }] },
+  log_ignores: { label: "Ignored in logs", stale: true, group: "Moderation", perm: "guild", table: "log_ignores", mode: "list", key: ["target_id"], desc: "Members and channels the logs skip.", fields: [{ name: "target_id", label: "Member or channel ID", type: "user", req: true }] },
   autoreacts: {
-    label: "Autoreacts", stale: true, group: "Messages", perm: "guild", table: "autoreacts", mode: "list", key: ["word", "emoji"], prepare: reactLimit, desc: "Reacts to messages that contain a word. For a server emoji, type its name like :pepe:",
+    label: "Autoreacts", stale: true, group: "Automation", perm: "guild", table: "autoreacts", mode: "list", key: ["word", "emoji"], prepare: reactLimit, desc: "Reacts to messages that contain a word. For a server emoji, type its name like :pepe:",
     fields: [{ name: "word", label: "Trigger", type: "text", req: true, max: 100, lower: true }, { name: "emoji", label: "Emoji", type: "emoji", req: true }],
   },
-  autoreact_users: { label: "Member autoreacts", stale: true, group: "Messages", perm: "guild", table: "autoreact_users", mode: "list", key: ["user_id", "emoji"], prepare: reactLimit, desc: "Reacts to every message from a member.", fields: [uid(), { name: "emoji", label: "Emoji", type: "emoji", req: true }] },
+  autoreact_users: { label: "Member autoreacts", stale: true, group: "Automation", perm: "guild", table: "autoreact_users", mode: "list", key: ["user_id", "emoji"], prepare: reactLimit, desc: "Reacts to every message from a member.", fields: [uid(), { name: "emoji", label: "Emoji", type: "emoji", req: true }] },
   disabled_commands: {
-    label: "Disabled commands", stale: true, group: "Commands", perm: "guild", table: "disabled_commands", mode: "list", key: ["command", "channel_id"], prepare: commandName,
+    label: "Disabled commands", stale: true, group: "General", perm: "guild", table: "disabled_commands", mode: "list", key: ["command", "channel_id"], prepare: commandName,
     desc: "Commands nobody can use, in one channel or the whole server. Use the full name from the commands page, not a shortcut.",
     fields: [{ name: "command", label: "Command", type: "text", req: true, max: 60, lower: true }, { ...ch("channel_id", "Channel (empty for the whole server)"), zero: true }],
   },

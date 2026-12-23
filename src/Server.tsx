@@ -5,7 +5,8 @@ import { Extra } from "./Extras";
 import { Feature } from "./Features";
 import { Diagram, Rows, Shield, Tile } from "./Art";
 import { Tool } from "./Tools";
-import { Arc, Badge, initials, Page, Tabs, Top } from "./Page";
+import { Arc, Badge, initials, Page, Top } from "./Page";
+import { Sidebar } from "./Sidebar";
 
 type Item = { id: string; name: string };
 type Data = {
@@ -23,9 +24,6 @@ type Submit = (e: FormEvent<HTMLFormElement>) => void;
 type FeatureMeta = { id: string; label: string; group: string };
 
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
-
-// one icon per folder; unknown folders fall back to the sliders icon
-const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels", Messages: "stickies", Commands: "f-aliases", Logging: "f-logging" };
 
 /** Turns a submitted form into { name: value }, with checkboxes as true/false. */
 function values(form: HTMLFormElement) {
@@ -105,15 +103,13 @@ export function Server({ id }: { id: string }) {
 
   // the selected tab lives in the URL hash, so it survives a refresh and can be linked
   useEffect(() => {
-    const onHash = () => setTab(location.hash.slice(1));
+    const onHash = () => {
+      setTab(location.hash.slice(1));
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-
-  // keep the current folder and page visible when the tabs have to scroll sideways
-  useEffect(() => {
-    document.querySelectorAll(".tabs .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
-  }, [tab, data, features]);
 
   // notices show as a toast that clears itself
   useEffect(() => {
@@ -181,42 +177,37 @@ export function Server({ id }: { id: string }) {
   }
 
   const { can } = data;
-  const groups = [
-    { title: "General", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
-    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild], ["filters", "Filters", can.filters], ["warnings", "Warnings", can.mod], ["modlog", "Mod log", can.guild]] },
+  // the server sends the f- pages with the name of the group they belong in
+  const groups = ([
+    { title: "General", icon: "overview", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
+    { title: "Moderation", icon: "honeypot", tabs: [["filters", "Filters", can.filters], ["warnings", "Warnings", can.mod], ["modlog", "Mod log", can.guild], ["honeypot", "Honeypot", can.guild]] },
     {
-      title: "Automation",
-      tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & goodbye", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles]],
+      title: "Automation", icon: "feature",
+      tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & goodbye", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles], ["stickies", "Sticky messages", can.messages]],
     },
-    { title: "Messages", tabs: [["stickies", "Sticky messages", can.messages]] },
-    { title: "Engagement", tabs: [["giveaways", "Giveaways", can.giveaways], ["invites", "Invite leaderboard", can.guild]] },
-  ]
-    .map((g) => ({ title: g.title, tabs: g.tabs.filter((t) => t[2]) as [string, string, boolean][] }))
+    { title: "Engagement", icon: "f-levels", tabs: [["giveaways", "Giveaways", can.giveaways], ["invites", "Invite leaderboard", can.guild]] },
+  ] as { title: string; icon: string; tabs: [string, string, boolean][] }[])
+    .map(({ title, icon, tabs }) => ({
+      title, icon,
+      tabs: [
+        ...tabs.filter((t) => t[2]).map(([tid, label]): [string, string] => [tid, label]),
+        ...features.filter((f) => f.group === title).map((f): [string, string] => [`f-${f.id}`, f.label]),
+      ],
+    }))
     .filter((g) => g.tabs.length);
-  for (const f of features) {
-    const t: [string, string, boolean] = [`f-${f.id}`, f.label, true];
-    const g = groups.find((x) => x.title === f.group);
-    if (g) g.tabs.push(t);
-    else groups.push({ title: f.group, tabs: [t] });
-  }
   const active = groups.some((g) => g.tabs.some((t) => t[0] === tab)) ? tab : "overview";
-  const activeGroup = groups.find((g) => g.tabs.some((t) => t[0] === active)) ?? groups[0];
+  const icon = data.icon ? <img src={data.icon} alt="" /> : initials(data.name);
 
   const potChannel = data.options.honeypotChannels.find((c) => c.id === data.honeypot.channel_id);
 
   return (
     <>
       {toast}
-      <Top title={data.name} icon={<span className="top-icon">{data.icon ? <img src={data.icon} alt="" /> : initials(data.name)}</span>}>
-        <Tabs label="Folders" tabs={groups.map((g) => ({ href: `#${g.tabs[0][0]}`, label: g.title, icon: GROUP_ICONS[g.title] ?? "feature", on: g === activeGroup }))} />
-        {activeGroup.tabs.length > 1 && (
-          <Tabs small label={`${activeGroup.title} pages`} tabs={activeGroup.tabs.map(([tid, label]) => ({ href: `#${tid}`, label, icon: tid, on: tid === active }))} />
-        )}
-      </Top>
-      <Arc />
-
-      <div className="content">
+      <div className="shell">
+        <Sidebar name={data.name} icon={icon} groups={groups} active={active} />
         <section>
+          {active === "overview" && <div className="top-title"><span className="top-icon">{icon}</span><h1 className="text-grad">{data.name}</h1></div>}
+          <Arc />
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           {TOOL_TABS.includes(active) && <Tool key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}

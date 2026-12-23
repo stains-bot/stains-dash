@@ -8,9 +8,9 @@ export const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ?
 export type Tab = { href: string; label: string; icon: string; on: boolean };
 
 /** Rounded tab bar, the same as the one on the website's commands page. */
-export function Tabs({ tabs, label, small }: { tabs: Tab[]; label: string; small?: boolean }) {
+export function Tabs({ tabs, label }: { tabs: Tab[]; label: string }) {
   return (
-    <nav className={`tabs${small ? " small" : ""}`} aria-label={label}>
+    <nav className="tabs" aria-label={label}>
       {tabs.map((t) => (
         <a key={t.href} href={t.href} className={t.on ? "on" : undefined} aria-current={t.on ? "page" : undefined}><Icon name={t.icon} />{t.label}</a>
       ))}

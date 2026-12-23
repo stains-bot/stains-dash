@@ -13,9 +13,13 @@ const params = new URLSearchParams(location.search);
 const server = params.get("server");
 const admin = params.has("admin");
 
+// only the home page has the website's moving background, everything else is plain black
+if (server || admin) document.body.classList.add("plain");
+if (server) document.body.classList.add("with-side");
+
 createRoot(document.getElementById("root")!).render(
   <>
-    <Backdrop strength={server || admin ? 0.7 : 1} />
+    {!server && !admin && <Backdrop />}
     <main>{server ? <Server id={server} /> : admin ? <Admin /> : <Home />}</main>
     <Footer />
     <BackToTop />

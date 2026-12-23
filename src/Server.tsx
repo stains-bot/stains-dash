@@ -5,7 +5,7 @@ import { Extra } from "./Extras";
 import { Feature } from "./Features";
 import { Diagram, Rows, Shield, Tile } from "./Art";
 import { Tool } from "./Tools";
-import { Arc, Badge, initials, Page, Top } from "./Page";
+import { Badge, initials, Page, Top } from "./Page";
 import { Sidebar } from "./Sidebar";
 
 type Item = { id: string; name: string };
@@ -170,6 +170,7 @@ export function Server({ id }: { id: string }) {
     return (
       <>
         {toast}
+        <aside className="side" />
         <Top title={notice ? "Couldn't open this server" : "Loading…"} />
         {!notice && <div className="content"><div className="skel" /></div>}
       </>
@@ -207,7 +208,6 @@ export function Server({ id }: { id: string }) {
         <Sidebar name={data.name} icon={icon} groups={groups} active={active} />
         <section>
           {active === "overview" && <div className="top-title"><span className="top-icon">{icon}</span><h1 className="text-grad">{data.name}</h1></div>}
-          <Arc />
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           {TOOL_TABS.includes(active) && <Tool key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}

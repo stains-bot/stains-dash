@@ -30,6 +30,8 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
   radial-gradient(1.5px 1.5px at 92% 88%, #fff, transparent), radial-gradient(1px 1px at 6% 8%, #fff, transparent), radial-gradient(1px 1px at 62% 55%, #fff, transparent); }
 @keyframes twinkle { 0%, 100% { opacity: .08; } 50% { opacity: .95; } }
 
+.plain::before, .plain::after, html:has(.plain)::before { display: none; }
+
 /* silk, glows and grain */
 .silk { position: fixed; inset: 0; height: 100lvh; z-index: -1; pointer-events: none; }
 .glows { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -55,9 +57,13 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 .top-icon img { width: 100%; height: 100%; object-fit: cover; }
 
 /* server pages: sidebar with folding groups, next to the page */
-.shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 36px; align-items: start; width: 100%; max-width: 1320px; margin-inline: auto; padding: 24px 16px 96px; }
-.shell .top-title { justify-content: center; margin: 20px auto 8px; }
-.side { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: none; padding: 18px 14px; border: 1px solid rgb(255 255 255 / .07); border-radius: 24px; background: rgb(14 14 17 / .82); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
+.shell { width: 100%; max-width: 1152px; margin-inline: auto; padding: 40px 32px 96px; }
+/* leaves room for the sidebar, which is pinned to the left edge of the window */
+.with-side #root { padding-left: 272px; }
+.plain .page-head { margin-top: 0; }
+.plain .top + .content { padding-top: 32px; }
+.shell .top-title { justify-content: center; margin: 0 auto 36px; }
+.side { position: fixed; z-index: 30; inset: 0 auto 0 0; width: 272px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 24px 14px; border-right: 1px solid var(--line); background: #000; }
 .side::-webkit-scrollbar { display: none; }
 .side .back, .drawer .back { margin-left: 8px; }
 .side-server { display: flex; align-items: center; gap: 12px; margin: 14px 0 16px; padding: 0 8px 16px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; line-height: 1.3; }
@@ -81,7 +87,7 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 .side-fold > div { min-height: 0; overflow: hidden; margin-left: 20px; padding-left: 8px; border-left: 1px solid var(--line); }
 
 .side-bar { display: none; }
-.drawer { width: min(320px, 86vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); border-radius: 0 24px 24px 0; background: #0e0e11; color: var(--fg); overflow-y: auto; }
+.drawer { width: min(320px, 86vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: #000; color: var(--fg); overflow-y: auto; }
 .drawer[open] { animation: drawer .25s ease-out; }
 .drawer::backdrop { background: rgb(0 0 0 / .65); }
 @keyframes drawer { from { transform: translateX(-100%); } }
@@ -90,7 +96,9 @@ body::after { background-size: 610px 610px; animation-duration: 7s; animation-de
 body:has(.drawer[open]) { overflow: hidden; }
 
 @media (max-width: 960px) {
-  .shell { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 12px; }
+  .with-side #root { padding-left: 0; }
+  .shell { padding: 12px 16px 56px; }
+  .shell > section { margin-top: 32px; }
   .side { display: none; }
   .side-bar { position: sticky; top: 12px; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px; border: 1px solid rgb(255 255 255 / .09); border-radius: 18px; background: #0e0e11; }
   .side-bar button { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--fg); font: inherit; font-weight: 500; cursor: pointer; }
@@ -287,7 +295,7 @@ ul { list-style: none; padding: 0; margin: 0; }
   .tabs { border-radius: 20px; }
   .tabs a { padding: 10px 15px; border-radius: 15px; font-size: .95rem; }
   .page-head { margin-top: -8px; margin-bottom: 26px; }
-  .content, .shell { padding-bottom: 56px; }
+  .content { padding-bottom: 56px; }
   .card { padding: 20px 18px; border-radius: 20px; }
   /* same colour as the top of the footer art, which only covers part of the card here */
   .foot-card { background: #0d0d0f; }

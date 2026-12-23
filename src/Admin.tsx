@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
-import { Arc, Page, Tabs, Top } from "./Page";
+import { Page, Tabs, Top } from "./Page";
 import { Confirm } from "./Server";
 
 type Person = { user_id: string; name: string | null; reason?: string | null; ts?: string };
@@ -90,7 +90,6 @@ export function Admin() {
       <Top title="Owner panel">
         <Tabs label="Owner sections" tabs={TABS.map(([id, label, icon]) => ({ href: `#${id}`, label, icon, on: id === section }))} />
       </Top>
-      <Arc />
       <div className="content">
         <Page icon={active[2]} title={active[1]} desc={active[3]} wide={section === "overview"}>
           {!d ? <div className="skel" /> : (

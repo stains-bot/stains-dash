@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Silk from "./Silk";
 
 /** The website's landing background: silk that fades as you scroll, soft glows down the page, and fine grain. */
-export function Backdrop({ strength }: { strength: number }) {
+export function Backdrop() {
   const [opacity, setOpacity] = useState(1);
   useEffect(() => {
     let raf = 0;
@@ -21,7 +21,7 @@ export function Backdrop({ strength }: { strength: number }) {
   return (
     <div aria-hidden>
       {/* unmounted once it has faded out, so the shader stops running */}
-      {opacity > 0 && <div className="silk" style={{ opacity: opacity * strength }}><Silk mouse={false} color="#4a577f" intensity={1.8} /></div>}
+      {opacity > 0 && <div className="silk" style={{ opacity: opacity }}><Silk mouse={false} color="#4a577f" intensity={1.8} /></div>}
       <div className="glows"><i /><i /><i /><b className="grain" /></div>
     </div>
   );

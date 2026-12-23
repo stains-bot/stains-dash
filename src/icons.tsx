@@ -31,9 +31,8 @@ const ICONS: Record<string, string> = {
 
 /** Keys are tab ids; feature tabs are "f-<feature id>". Unknown tabs fall back to the sliders icon. */
 export function Icon({ name }: { name: string }) {
-  // solid glyphs: fill with the text colour. The inline style beats the older outline rules in the stylesheets.
   return (
-    <svg className="icon" viewBox="0 0 24 24" aria-hidden style={{ fill: "currentColor", stroke: "none" }}>
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden>
       <path d={ICONS[name] ?? ICONS.feature} />
     </svg>
   );

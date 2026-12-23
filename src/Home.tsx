@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
-import { spotlight } from "./Card";
 import { Icon } from "./icons";
-import "./home.css";
-import "./badges.css";
+import { Band, initials } from "./Page";
 
 type Guild = {
   id: string; name: string; icon: string | null; banner: string | null;
   role: "owner" | "admin" | null; members: number | null;
 };
 type Data = { name: string; admin?: boolean; guilds: Guild[] };
-
-const initials = (name: string) => name.split(/\s+/).map((w) => [...w][0] ?? "").join("").slice(0, 3).toUpperCase();
 
 export function Home() {
   const [data, setData] = useState<Data | null>(null);
@@ -33,61 +29,55 @@ export function Home() {
     const denied = blockedAtLogin || error?.status === 403;
     const message = blockedAtLogin ? "You are blacklisted and can't use the dashboard." : error?.status === 401 ? "Log in to manage your servers." : error?.message;
     return (
-      <div className="head">
-        <h1><span className="text-grad">stains</span> dashboard</h1>
-        <p className="dim">{message}</p>
-        {!denied && <a className="btn" href="/api/auth/login">Log in with Discord</a>}
-        {denied && !blockedAtLogin && <form method="post" action="/api/auth/logout" style={{ justifyContent: "center" }}><button className="btn btn-outline">Log out</button></form>}
-      </div>
-    );
-  }
-  if (!data) {
-    return (
-      <>
-        <div className="head"><h1>Your <span className="text-grad">servers</span></h1></div>
-        <div className="srv-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ height: 190 }} />)}</div>
-      </>
+      <Band title="stains dashboard" tall>
+        <p>{message}</p>
+        {!denied && <div className="actions"><a className="btn dark" href="/api/auth/login">Log in with Discord</a></div>}
+        {denied && !blockedAtLogin && <form method="post" action="/api/auth/logout"><button className="btn dark">Log out</button></form>}
+      </Band>
     );
   }
 
   return (
     <>
-      <div className="head">
-        <h1>Your <span className="text-grad">servers</span></h1>
-        <p><span className="who">Signed in as <b>{data.name}</b></span></p>
-        <form method="post" action="/api/auth/logout" style={{ justifyContent: "center" }}>
-          {data.admin && <a className="btn" href="/?admin=1">Owner panel</a>}
-          <button className="btn btn-outline">Log out</button>
-        </form>
-      </div>
+      <Band title="Your servers">
+        {data ? <p>Signed in as <b>{data.name}</b></p> : <p>Loading…</p>}
+        {data && (
+          <form className="actions" method="post" action="/api/auth/logout">
+            {data.admin && <a className="btn dark" href="/?admin=1">Owner panel</a>}
+            <button className="btn line">Log out</button>
+          </form>
+        )}
+      </Band>
 
-      {data.guilds.length > 6 && (
-        <input className="search" type="text" placeholder="Search servers…" value={query} onChange={(e) => setQuery(e.target.value)} />
-      )}
+      <div className="content">
+        {!data && <div className="srv-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skel srv-skel" />)}</div>}
 
-      <div className="srv-grid">
-        {shown.map((g) => (
-          <a key={g.id} className="card srv" onMouseMove={spotlight} href={`/?server=${g.id}`}>
-            <div className="srv-banner" style={g.banner ? { backgroundImage: `url(${g.banner})` } : undefined}>
-              {g.role && <span className={`srv-tag ${g.role}`}>{g.role === "owner" ? "Owner" : "Administrator"}</span>}
-            </div>
-            <div className="srv-body">
+        {data && data.guilds.length > 6 && (
+          <input className="search" type="text" aria-label="Search servers" placeholder="Search servers…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        )}
+
+        <div className="srv-grid">
+          {shown.map((g) => (
+            <a key={g.id} className="srv" href={`/?server=${g.id}`}>
+              {/* no banner: fall back to the server's own icon, enlarged and blurred */}
+              <div className={`srv-banner tone-${Number(g.id.slice(-2)) % 4}`}>
+                {(g.banner || g.icon) && <img className={g.banner ? "" : "blur"} src={g.banner ?? g.icon ?? ""} alt="" loading="lazy" />}
+              </div>
               <div className="srv-icon">{g.icon ? <img src={g.icon} alt="" loading="lazy" /> : initials(g.name)}</div>
-              <div className="srv-name">{g.name}</div>
-              {g.members !== null && (
+              <div className="srv-body">
+                <div className="srv-name">{g.name}</div>
                 <div className="srv-meta">
-                  <Icon name="members" />
-                  {g.members.toLocaleString()} {g.members === 1 ? "member" : "members"}
+                  {g.members !== null && <span><Icon name="members" />{g.members.toLocaleString()} {g.members === 1 ? "member" : "members"}</span>}
+                  {g.role && <span className={`srv-role ${g.role}`}>{g.role === "owner" ? "Owner" : "Administrator"}</span>}
                 </div>
-              )}
-              <div className="srv-cta">Manage server →</div>
-            </div>
-          </a>
-        ))}
-      </div>
+              </div>
+            </a>
+          ))}
+        </div>
 
-      {data.guilds.length === 0 && <p className="head">No servers found where you can manage stains.</p>}
-      {data.guilds.length > 0 && shown.length === 0 && <p className="head dim">No servers match “{query}”.</p>}
+        {data?.guilds.length === 0 && <p className="empty">No servers found where you can manage stains.</p>}
+        {data && data.guilds.length > 0 && shown.length === 0 && <p className="empty">No servers match “{query}”.</p>}
+      </div>
     </>
   );
 }

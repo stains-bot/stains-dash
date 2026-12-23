@@ -4,12 +4,12 @@ import { Card } from "./Card";
 import { Extra } from "./Extras";
 import { Feature } from "./Features";
 import { Icon } from "./icons";
-import "./sidebar.css";
-import "./pills.css";
+import { Badge, Band, initials, Page } from "./Page";
 
 type Item = { id: string; name: string };
 type Data = {
   name: string;
+  icon: string | null;
   can: { guild: boolean; roles: boolean; messages: boolean };
   prefix: string;
   joinPing: { enabled: boolean; channels: Item[] };
@@ -22,18 +22,9 @@ type Submit = (e: FormEvent<HTMLFormElement>) => void;
 type FeatureMeta = { id: string; label: string; group: string };
 
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// one icon per folder pill; unknown folders fall back to the sliders icon
+// one icon per folder tab; unknown folders fall back to the sliders icon
 const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels" };
-
-const Badge = ({ on }: { on: boolean }) => <span className={`badge ${on ? "on" : ""}`}>{on ? "Active" : "Off"}</span>;
-export const Heading = ({ title, desc, badge }: { title: string; desc: string; badge?: boolean }) => (
-  <div className="page-head">
-    <h2>{title}{badge !== undefined && <Badge on={badge} />}</h2>
-    <p>{desc}</p>
-  </div>
-);
 
 /** Turns a submitted form into { name: value }, with checkboxes as true/false. */
 function values(form: HTMLFormElement) {
@@ -106,9 +97,9 @@ export function Server({ id }: { id: string }) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // keep the current folder and page visible when the pills have to scroll sideways
+  // keep the current folder and page visible when the tabs have to scroll sideways
   useEffect(() => {
-    document.querySelectorAll(".pills .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
+    document.querySelectorAll(".folders .on, .subtabs .on").forEach((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
   }, [tab, data, features]);
 
   // notices show as a toast that clears itself
@@ -165,13 +156,13 @@ export function Server({ id }: { id: string }) {
     run(action, values(e.currentTarget));
   };
 
-  const back = <p className="crumb"><a className="back" href="/">← All servers</a></p>;
   const toast = notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>;
   if (!data) {
     return (
       <>
-        {back}{toast}
-        {!notice && <div className="grid"><div className="skel" /><div className="skel" /><div className="skel" /></div>}
+        {toast}
+        <Band title={notice ? "Couldn't open this server" : "Loading…"} back />
+        {!notice && <div className="content"><div className="skel" /></div>}
       </>
     );
   }
@@ -210,82 +201,76 @@ export function Server({ id }: { id: string }) {
 
   return (
     <>
-      {back}
       {toast}
-      <div className="head head-server"><h1 className="text-grad">{data.name}</h1></div>
+      <Band
+        title={data.name} back label="Folders"
+        icon={<span className="band-icon">{data.icon ? <img src={data.icon} alt="" /> : initials(data.name)}</span>}
+        tabs={groups.map((g) => ({ href: `#${g.tabs[0][0]}`, label: g.title, icon: GROUP_ICONS[g.title] ?? "feature", on: g === activeGroup }))}
+      />
 
-      <div className="pills">
-        <nav className="pill" aria-label="Folders">
-          {groups.map((g) => {
-            const on = g === activeGroup;
-            return (
-              <a key={g.title} href={`#${g.tabs[0][0]}`} className={`pill-item${on ? " on" : ""}`} aria-current={on ? "true" : undefined}>
-                <Icon name={GROUP_ICONS[g.title] ?? "feature"} />{g.title}
-              </a>
-            );
-          })}
-        </nav>
-        <nav className="pill sub" aria-label={`${activeGroup.title} pages`}>
-          {activeGroup.tabs.map(([tid, label]) => (
-            <a key={tid} href={`#${tid}`} className={`pill-item${tid === active ? " on" : ""}`} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
-          ))}
-        </nav>
-      </div>
+      <div className="content">
+        {activeGroup.tabs.length > 1 && (
+          <nav className="subtabs" aria-label={`${activeGroup.title} pages`}>
+            {activeGroup.tabs.map(([tid, label]) => (
+              <a key={tid} href={`#${tid}`} className={tid === active ? "on" : undefined} aria-current={tid === active ? "page" : undefined}><Icon name={tid} />{label}</a>
+            ))}
+          </nav>
+        )}
 
-      <div className="layout">
-        <section className="panel">
+        <section>
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (
-              <>
-                <Heading title="Overview" desc="A snapshot of how stains is set up in this server." />
-                <div className="grid">
-                  {can.guild && (
-                    <>
-                      <a className="card stat" href="#prefix"><div className="label">Prefix</div><div className="value">{data.prefix}</div><p className="sub">Command prefix</p></a>
-                      <a className="card stat" href="#joinping"><div className="label">Join ping <Badge on={data.joinPing.enabled} /></div><div className="value">{data.joinPing.channels.length}</div><p className="sub">{plural(data.joinPing.channels.length, "channel")} pinged</p></a>
-                      <a className="card stat" href="#honeypot"><div className="label">Honeypot <Badge on={data.honeypot.enabled} /></div><div className="value">{data.honeypot.actions + data.honeypot.bans}</div><p className="sub">{plural(data.honeypot.actions, "softban")} · {plural(data.honeypot.bans, "ban")}</p></a>
-                    </>
-                  )}
-                  {can.roles && <a className="card stat" href="#autoroles"><div className="label">Autoroles</div><div className="value">{data.autoroles.length}</div><p className="sub">{humans} for humans · {data.autoroles.length - humans} for bots</p></a>}
-                  {can.messages && <a className="card stat" href="#stickies"><div className="label">Sticky messages</div><div className="value">{data.stickies.length}</div><p className="sub">{data.stickies.length ? "active channels" : "none set"}</p></a>}
-                </div>
+              <div className="bento">
+                <h2 className="sr-only">Overview</h2>
+                {can.guild && (
+                  <>
+                    <a className="tile" href="#prefix"><h3>Prefix</h3><div className={`glyph${data.prefix.length > 3 ? " long" : ""}`}>{data.prefix}</div><p>Typed before every command</p></a>
+                    <a className="tile lead" href="#honeypot">
+                      <h3>Honeypot <Badge on={data.honeypot.enabled} /></h3>
+                      <div className="pair">
+                        <div><b>{data.honeypot.actions.toLocaleString()}</b>{data.honeypot.actions === 1 ? "softban" : "softbans"}</div>
+                        <div><b>{data.honeypot.bans.toLocaleString()}</b>{data.honeypot.bans === 1 ? "ban" : "bans"}</div>
+                      </div>
+                      <p>{potChannel ? `Watching #${potChannel.name}` : "No channel chosen yet"}</p>
+                    </a>
+                    <a className="tile" href="#joinping">
+                      <h3>Join ping <Badge on={data.joinPing.enabled} /></h3>
+                      <div className="num">{data.joinPing.channels.length}</div>
+                      <p>{data.joinPing.channels.length ? data.joinPing.channels.map((c) => `#${c.name}`).join(", ") : "No channels yet"}</p>
+                    </a>
+                  </>
+                )}
+                {can.roles && <a className="tile" href="#autoroles"><h3>Autoroles</h3><div className="num">{data.autoroles.length}</div><p>{humans} for humans, {data.autoroles.length - humans} for bots</p></a>}
+                {can.messages && <a className="tile" href="#stickies"><h3>Sticky messages</h3><div className="num">{data.stickies.length}</div><p>{data.stickies.length ? data.stickies.map((x) => `#${x.name}`).join(", ") : "None set"}</p></a>}
                 {setup.length > 0 && (
-                  <div style={{ marginTop: 16 }}>
-                    <Card>
-                      <h2>Setup progress</h2>
-                      <p className="dim" style={{ margin: 0 }}>{doneCount} of {setup.length} features configured</p>
-                      <div className="progress"><div style={{ width: `${(doneCount / setup.length) * 100}%` }} /></div>
-                      <ul className="checklist">
-                        {setup.map((s) => (
-                          <li key={s.tab} className={s.done ? "done" : ""}>
-                            <a href={`#${s.tab}`}><i className="dot" /><span>{s.label}</span><b className="arrow">→</b></a>
-                          </li>
-                        ))}
-                      </ul>
-                    </Card>
+                  <div className="tile setup">
+                    <h3>Setup <span>{doneCount} of {setup.length} done</span></h3>
+                    <ul className="checklist">
+                      {setup.map((x) => (
+                        <li key={x.tab} className={x.done ? "done" : ""}><a href={`#${x.tab}`}><i className="dot" />{x.label}<span className="sr-only">{x.done ? " (done)" : " (not done)"}</span></a></li>
+                      ))}
+                    </ul>
                   </div>
                 )}
-              </>
+              </div>
             )}
 
             {active === "prefix" && (
-              <>
-                <Heading title="Prefix" desc="The character(s) members type before a command." />
+              <Page title="Prefix" desc="The character(s) members type before a command.">
                 <Card>
-                  <form onSubmit={submit("setPrefix")} style={{ marginTop: 0 }}>
+                  <form onSubmit={submit("setPrefix")}>
                     <input type="text" name="prefix" maxLength={8} required defaultValue={data.prefix} />
                     <button className="btn">Save</button>
                     <button className="btn btn-outline" type="button" onClick={() => run("resetPrefix")}>Reset to default</button>
                   </form>
                 </Card>
-              </>
+              </Page>
             )}
 
             {active === "joinping" && (
-              <>
-                <Heading title="Join ping" desc="Ghost pings new members in the channels you choose." badge={data.joinPing.enabled} />
+              <Page title="Join ping" desc="Ghost pings new members in the channels you choose." badge={data.joinPing.enabled}>
                 <Card>
                   <div className="setting">
                     <Toggle checked={data.joinPing.enabled} onChange={(v) => run("setJoinPing", { enabled: v })} label={data.joinPing.enabled ? "Enabled" : "Disabled"} />
@@ -302,27 +287,24 @@ export function Server({ id }: { id: string }) {
                     <button className="btn">Add channel</button>
                   </form>
                 </Card>
-              </>
+              </Page>
             )}
 
             {active === "honeypot" && (
-              <>
-                <Heading title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled} />
-                <div className="grid" style={{ marginBottom: 16 }}>
-                  <div className="card stat"><div className="label">Softbans</div><div className="value">{data.honeypot.actions}</div></div>
-                  <div className="card stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
-                  <div className="card stat"><div className="label">Channel</div><div className="value">{potChannel ? `#${potChannel.name}` : "None"}</div></div>
+              <Page title="Honeypot" desc="Anyone who posts in the honeypot channel gets punished automatically." badge={data.honeypot.enabled}>
+                <div className="stats">
+                  <div className="stat"><div className="label">Softbans</div><div className="value">{data.honeypot.actions}</div></div>
+                  <div className="stat"><div className="label">Bans</div><div className="value">{data.honeypot.bans}</div></div>
+                  <div className="stat"><div className="label">Channel</div><div className="value">{potChannel ? `#${potChannel.name}` : "None"}</div></div>
                 </div>
-                <div style={{ marginBottom: 16 }}>
-                  <Card>
+                <Card>
                     <h2>Quick setup</h2>
                     <p className="dim">Creates a #honeypot channel everyone can post in, turns the honeypot on and points it at the new channel. The bot needs the Manage Channels permission.</p>
                     <button type="button" className="btn" onClick={createHoneypot}>Create honeypot channel</button>
-                  </Card>
-                </div>
+                </Card>
                 <Card>
                   <h2>Use an existing channel</h2>
-                  <form onSubmit={submit("saveHoneypot")} style={{ marginTop: 0 }}>
+                  <form onSubmit={submit("saveHoneypot")}>
                     <Toggle name="enabled" defaultChecked={data.honeypot.enabled} label="Enabled" />
                     <select name="channel" defaultValue={data.honeypot.channel_id ?? ""}>
                       <option value="">No channel</option>
@@ -332,12 +314,11 @@ export function Server({ id }: { id: string }) {
                     <button className="btn">Save changes</button>
                   </form>
                 </Card>
-              </>
+              </Page>
             )}
 
             {active === "autoroles" && (
-              <>
-                <Heading title="Autoroles" desc="Roles given automatically when someone joins." />
+              <Page title="Autoroles" desc="Roles given automatically when someone joins.">
                 <Card>
                   <ul>
                     {data.autoroles.map((r) => (
@@ -354,12 +335,11 @@ export function Server({ id }: { id: string }) {
                     <button className="btn">Add autorole</button>
                   </form>
                 </Card>
-              </>
+              </Page>
             )}
 
             {active === "stickies" && (
-              <>
-                <Heading title="Sticky messages" desc="Messages the bot keeps at the bottom of a channel." />
+              <Page title="Sticky messages" desc="Messages the bot keeps at the bottom of a channel.">
                 <Card>
                   <ul>
                     {data.stickies.map((s) => (
@@ -372,7 +352,7 @@ export function Server({ id }: { id: string }) {
                   {!data.stickies.length && <p className="empty">No sticky messages yet.</p>}
                   <StickyForm channels={data.options.stickyChannels} onSubmit={submit("setSticky")} />
                 </Card>
-              </>
+              </Page>
             )}
           </fieldset>
         </section>

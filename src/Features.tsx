@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
-import { Confirm, Heading } from "./Server";
-import "./features.css";
+import { Page } from "./Page";
+import { Confirm } from "./Server";
 
 type Opt = { id: string; name: string };
 type Field = { name: string; label: string; type: string; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number };
@@ -73,9 +73,8 @@ export function Feature({ id, guild, notify }: { id: string; guild: string; noti
   };
 
   return (
-    <>
-      <Heading title={d.label} desc={d.desc} />
-      <fieldset disabled={busy} key={version}>
+    <fieldset disabled={busy} key={version}>
+      <Page title={d.label} desc={d.desc}>
         <Card>
           {d.mode === "list" ? (
             <>
@@ -91,14 +90,14 @@ export function Feature({ id, guild, notify }: { id: string; guild: string; noti
               </form>
             </>
           ) : (
-            <form className="fields" onSubmit={submit("saveRow")} style={{ marginTop: 0 }}>
+            <form className="fields" onSubmit={submit("saveRow")}>
               {d.fields.map((f) => <Input key={f.name} f={f} value={d.row?.[f.name]} o={d.options} />)}
               <button className="btn">Save</button>
               {d.clearable && d.row && <Confirm label="Remove" onConfirm={() => act("clearRow")} />}
             </form>
           )}
         </Card>
-      </fieldset>
-    </>
+      </Page>
+    </fieldset>
   );
 }

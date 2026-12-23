@@ -33,6 +33,7 @@ export function GET(req: Request) {
 
     return {
       name: a.guild.name,
+      icon: a.guild.icon ? `https://cdn.discordapp.com/icons/${id}/${a.guild.icon}.png?size=128` : null,
       can: a.can,
       prefix: prefix[0]?.prefix ?? process.env.PREFIX ?? ",",
       joinPing: {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import "./backtotop.css";
 
 const getY = () =>
   Math.max(

@@ -19,7 +19,7 @@ export async function guildAccess(req: Request, guildId: string) {
   let data;
   try {
     data = await Promise.all([
-      asBot<{ name: string; owner_id: string }>(`/guilds/${guildId}`),
+      asBot<{ name: string; owner_id: string; icon: string | null }>(`/guilds/${guildId}`),
       asBot<Role[]>(`/guilds/${guildId}/roles`),
       asBot<Member>(`/guilds/${guildId}/members/${session.userId}`),
       asBot<Member>(`/guilds/${guildId}/members/${process.env.DISCORD_CLIENT_ID}`),

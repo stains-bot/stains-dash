@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
-import { Icon } from "./icons";
-import { Confirm, Heading } from "./Server";
-import "./features.css";
-import "./admin.css";
+import { Band, Page } from "./Page";
+import { Confirm } from "./Server";
 
 type Person = { user_id: string; name: string | null; reason?: string | null; ts?: string };
 type Guild = { guild_id: string; name: string | null; reason?: string | null; note?: string | null; added_by?: string; ts?: string };
@@ -49,6 +47,8 @@ export function Admin() {
 
   const load = useCallback(() => api<Data>(`/api/admin?section=${section}`).then(setD, (e: Error) => setNotice({ ok: false, text: e.message })), [section]);
   useEffect(() => { setD(null); load(); }, [load]);
+  // keep the open tab visible when the tabs have to scroll sideways
+  useEffect(() => document.querySelector(".folders .on")?.scrollIntoView({ inline: "center", block: "nearest" }), [section]);
 
   async function act(action: string, fields: object = {}) {
     setBusy(true);
@@ -72,7 +72,7 @@ export function Admin() {
   };
 
   const tile = (label: string, value: number | undefined, sub?: string) => (
-    <div className="card stat" key={label}><div className="label">{label}</div><div className="value">{(value ?? 0).toLocaleString()}</div>{sub && <p className="sub">{sub}</p>}</div>
+    <div className="stat" key={label}><div className="label">{label}</div><div className="value">{(value ?? 0).toLocaleString()}</div>{sub && <p className="sub">{sub}</p>}</div>
   );
   const guildRow = (g: Guild, remove: () => void) => (
     <li key={g.guild_id}>
@@ -86,25 +86,15 @@ export function Admin() {
 
   return (
     <>
-      <p className="crumb"><a className="back" href="/">← All servers</a></p>
       {notice && <div className={`toast ${notice.ok ? "ok" : "err"}`} role="status">{notice.text}</div>}
-      <div className="head head-server"><h1 className="text-grad">Owner panel</h1></div>
-      <div className="pills">
-        <nav className="pill sub" aria-label="Owner sections">
-          {TABS.map(([id, label, icon]) => (
-            <a key={id} href={`#${id}`} className={`pill-item${id === section ? " on" : ""}`} aria-current={id === section ? "page" : undefined}><Icon name={icon} />{label}</a>
-          ))}
-        </nav>
-      </div>
-
-      <div className="layout">
-        <section className="panel">
-          <Heading title={active[1]} desc={active[3]} />
+      <Band title="Owner panel" back label="Owner sections" tabs={TABS.map(([id, label, icon]) => ({ href: `#${id}`, label, icon, on: id === section }))} />
+      <div className="content">
+        <Page title={active[1]} desc={active[3]} wide={section === "overview"}>
           {!d ? <div className="skel" /> : (
             <fieldset disabled={busy}>
               {section === "overview" && (
                 <div className="stack">
-                  <div className="grid">
+                  <div className="stats">
                     {tile("Premium users", c.premium)}
                     {tile("Active codes", c.codes_unused, "unused")}
                     {tile("Redeemed codes", c.codes_used)}
@@ -124,7 +114,7 @@ export function Admin() {
                 <div className="stack">
                   <Card>
                     <h2>Generate codes</h2>
-                    <form className="fields" onSubmit={submit("generateCodes")} style={{ marginTop: 8 }}>
+                    <form className="fields" onSubmit={submit("generateCodes")}>
                       <Field name="count" label="How many (1 to 50)" type="number" min={1} max={50} defaultValue={1} />
                       <button className="btn">Generate</button>
                     </form>
@@ -136,7 +126,7 @@ export function Admin() {
                     )}
                   </Card>
                   <Card>
-                    <div className="seg" style={{ marginTop: 0 }}>
+                    <div className="seg">
                       {(["active", "used", "all"] as const).map((f) => <button key={f} type="button" className={`btn ${filter === f ? "" : "btn-outline"}`} onClick={() => setFilter(f)}>{f === "active" ? "Active" : f === "used" ? "Redeemed" : "All"}</button>)}
                     </div>
                     <ul>
@@ -209,7 +199,7 @@ export function Admin() {
               )}
             </fieldset>
           )}
-        </section>
+        </Page>
       </div>
     </>
   );

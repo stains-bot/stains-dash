@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "./api";
 import { Card } from "./Card";
-import { Confirm, Heading } from "./Server";
-import "./extras.css";
+import { Page } from "./Page";
+import { Confirm } from "./Server";
 
 type Opt = { id: string; name: string };
 type Msg = Opt & { message: string };
@@ -71,7 +71,8 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
   }
 
   const [title, desc] = HEAD[tab];
-  if (!d) return <><Heading title={title} desc={desc} /><div className="skel" /></>;
+  const wide = tab === "modlog" || tab === "stats";
+  if (!d) return <Page title={title} desc={desc} wide={wide}><div className="skel" /></Page>;
 
   const messages = (kind: "welcome" | "boost", name: string, items: Msg[]) => {
     const save = (e: FormEvent<HTMLFormElement>) => {
@@ -105,18 +106,17 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
   const peak = days.reduce((best, p) => (p.n > best.n ? p : best), { day: "", n: 0 });
   const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
   const tile = (label: string, value: number | string, sub?: string) => (
-    <div className="card stat" key={label}><div className="label">{label}</div><div className="value">{value}</div>{sub && <p className="sub">{sub}</p>}</div>
+    <div className="stat" key={label}><div className="label">{label}</div><div className="value">{value}</div>{sub && <p className="sub">{sub}</p>}</div>
   );
 
   return (
-    <>
-      <Heading title={title} desc={desc} />
-      <fieldset disabled={busy}>
+    <fieldset disabled={busy}>
+      <Page title={title} desc={desc} wide={wide}>
         {tab === "welcome" && (
-          <div className="stack">
+          <>
             {messages("welcome", "Welcome messages", d.welcome ?? [])}
             {messages("boost", "Boost messages", d.boost ?? [])}
-          </div>
+          </>
         )}
 
         {tab === "modlog" && (
@@ -150,13 +150,13 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
               ))}
             </ul>
             {!d.items?.length && <p className="empty">No reaction roles yet.</p>}
-            <p className="dim" style={{ marginTop: 16 }}>New reaction roles are created with the bot's command in Discord.</p>
+            <p className="dim">New reaction roles are created with the bot's command in Discord.</p>
           </Card>
         )}
 
         {tab === "stats" && (
-          <div className="stack">
-            <div className="grid">
+          <>
+            <div className="stats">
               {tile("Mod cases", d.cases_total ?? 0)}
               {tile("Open tickets", d.tickets ?? 0)}
               {tile("Ranked members", d.levelled ?? 0, "with XP")}
@@ -186,9 +186,9 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
                 </>
               ) : <p className="empty">No messages in the last 14 days.</p>}
             </Card>
-          </div>
+          </>
         )}
-      </fieldset>
-    </>
+      </Page>
+    </fieldset>
   );
 }

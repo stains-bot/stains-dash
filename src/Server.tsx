@@ -4,13 +4,14 @@ import { Card, spotlight } from "./Card";
 import { Extra } from "./Extras";
 import { Feature } from "./Features";
 import { Diagram, Rows, Shield, Tile } from "./Art";
+import { Tool } from "./Tools";
 import { Arc, Badge, initials, Page, Tabs, Top } from "./Page";
 
 type Item = { id: string; name: string };
 type Data = {
   name: string;
   icon: string | null;
-  can: { guild: boolean; roles: boolean; messages: boolean };
+  can: Record<"guild" | "roles" | "messages" | "mod" | "filters" | "giveaways", boolean>;
   prefix: string;
   joinPing: { enabled: boolean; channels: Item[] };
   honeypot: { enabled: boolean; channel_id: string | null; actions: number; bans: number };
@@ -24,7 +25,7 @@ type FeatureMeta = { id: string; label: string; group: string };
 const options = (list: Item[]) => list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>);
 
 // one icon per folder; unknown folders fall back to the sliders icon
-const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels" };
+const GROUP_ICONS: Record<string, string> = { General: "overview", Moderation: "honeypot", Automation: "feature", Security: "f-antinuke", Engagement: "f-levels", Messages: "stickies", Commands: "f-aliases", Logging: "f-logging" };
 
 /** Turns a submitted form into { name: value }, with checkboxes as true/false. */
 function values(form: HTMLFormElement) {
@@ -92,6 +93,7 @@ function Feat({ tab, title, desc, on, size, children }: { tab: string; title: st
 }
 
 const EXTRA_TABS = ["welcome", "modlog", "reactionroles", "stats"];
+const TOOL_TABS = ["warnings", "filters", "giveaways", "invites"];
 
 export function Server({ id }: { id: string }) {
   const [data, setData] = useState<Data | null>(null);
@@ -181,11 +183,13 @@ export function Server({ id }: { id: string }) {
   const { can } = data;
   const groups = [
     { title: "General", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
-    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild], ["modlog", "Mod log", can.guild]] },
+    { title: "Moderation", tabs: [["honeypot", "Honeypot", can.guild], ["filters", "Filters", can.filters], ["warnings", "Warnings", can.mod], ["modlog", "Mod log", can.guild]] },
     {
       title: "Automation",
-      tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & boost", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles], ["stickies", "Sticky messages", can.messages]],
+      tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & goodbye", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles]],
     },
+    { title: "Messages", tabs: [["stickies", "Sticky messages", can.messages]] },
+    { title: "Engagement", tabs: [["giveaways", "Giveaways", can.giveaways], ["invites", "Invite leaderboard", can.guild]] },
   ]
     .map((g) => ({ title: g.title, tabs: g.tabs.filter((t) => t[2]) as [string, string, boolean][] }))
     .filter((g) => g.tabs.length);
@@ -214,6 +218,7 @@ export function Server({ id }: { id: string }) {
       <div className="content">
         <section>
           {EXTRA_TABS.includes(active) && <Extra key={active} tab={active} guild={id} notify={notify} />}
+          {TOOL_TABS.includes(active) && <Tool key={active} tab={active} guild={id} notify={notify} />}
           {active.startsWith("f-") && <Feature key={active} id={active.slice(2)} guild={id} notify={notify} />}
           <fieldset disabled={busy} key={version}>
             {active === "overview" && (

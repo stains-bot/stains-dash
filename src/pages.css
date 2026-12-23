@@ -100,6 +100,16 @@ td.mono { color: var(--muted); }
 .embed small { display: block; margin-top: 8px; color: var(--muted); }
 .preview-label { flex-basis: 100%; color: var(--muted); font-size: .9rem; font-weight: 500; }
 
+/* tools */
+.note { padding: 12px 16px; border: 1px solid rgb(245 211 122 / .25); border-radius: 14px; background: rgb(245 211 122 / .06); color: #f5d37a; font-size: .92rem; }
+.card form.filter { flex: none; flex-wrap: nowrap; align-items: center; gap: 10px; margin: 0; color: var(--muted); font-size: .9rem; }
+.filter input[type=number] { width: 76px; min-width: 0; flex: none; margin-left: 6px; }
+.ranks { list-style: none; margin: 0; padding: 0; }
+.ranks li { gap: 14px; }
+.ranks .who { flex: 1; }
+.ranks b { font-variant-numeric: tabular-nums; }
+.rank { width: 2ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 /* owner panel */
 .who { overflow-wrap: anywhere; font-weight: 500; }
 .who small { display: block; color: var(--muted); font-weight: 400; }
@@ -114,6 +124,7 @@ td.mono { color: var(--muted); }
   .hero-art .chip:nth-of-type(1) { top: 2%; } .hero-art .chip:nth-of-type(2) { top: 56%; }
 }
 @media (max-width: 640px) {
+  .card form.filter { flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
   .chip { max-width: 49%; padding-right: 12px; }
   .stats { padding: 18px; }
   .bars { gap: 4px; height: 220px; }

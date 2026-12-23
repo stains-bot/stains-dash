@@ -19,7 +19,7 @@ export async function guildAccess(req: Request, guildId: string) {
   let data;
   try {
     data = await Promise.all([
-      asBot<{ name: string; owner_id: string; icon: string | null }>(`/guilds/${guildId}`),
+      asBot<{ name: string; owner_id: string; icon: string | null; emojis?: { id: string; name: string; animated?: boolean }[] }>(`/guilds/${guildId}`),
       asBot<Role[]>(`/guilds/${guildId}/roles`),
       asBot<Member>(`/guilds/${guildId}/members/${session.userId}`),
       asBot<Member>(`/guilds/${guildId}/members/${process.env.DISCORD_CLIENT_ID}`),
@@ -34,10 +34,15 @@ export async function guildAccess(req: Request, guildId: string) {
 
   const timedOut = Date.parse(member.communication_disabled_until ?? "") > Date.now();
   const perms = guildPermissions(guildId, guild.owner_id, roles, member);
+  const botPerms = guildPermissions(guildId, guild.owner_id, roles, bot);
   const can = {
     guild: !timedOut && has(perms, P.MANAGE_GUILD),
     roles: !timedOut && has(perms, P.MANAGE_ROLES),
     messages: !timedOut && has(perms, P.MANAGE_MESSAGES),
+    mod: !timedOut && has(perms, P.MODERATE_MEMBERS),
+    // the same permissions the bot asks for on these commands
+    filters: !timedOut && has(perms, P.MANAGE_GUILD | P.MANAGE_CHANNELS),
+    giveaways: !timedOut && has(perms, P.MANAGE_CHANNELS | P.MANAGE_MESSAGES),
   };
   if (!can.guild && !can.roles && !can.messages) throw denied;
 
@@ -51,5 +56,11 @@ export async function guildAccess(req: Request, guildId: string) {
     has(channelPermissions(perms, guildId, member, c.permission_overwrites ?? []), P.MANAGE_MESSAGES),
   );
 
-  return { session, guildId, guild, roles, member, bot, channels, textChannels, stickyChannels, can };
+  return { session, guildId, guild, roles, member, bot, channels, textChannels, stickyChannels, can, perms, botPerms };
+}
+
+/** Whether the bot itself has these permissions in a channel. */
+export function botCan(a: Awaited<ReturnType<typeof guildAccess>>, channelId: string, flags: bigint) {
+  const c = a.channels.find((x) => x.id === channelId);
+  return Boolean(c) && has(channelPermissions(a.botPerms, a.guildId, a.bot, c!.permission_overwrites ?? []), flags | P.VIEW_CHANNEL);
 }

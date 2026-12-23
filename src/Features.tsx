@@ -5,9 +5,9 @@ import { Page } from "./Page";
 import { Confirm } from "./Server";
 
 type Opt = { id: string; name: string; ok?: boolean };
-type Field = { name: string; label: string; type: string; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number };
+type Field = { name: string; label: string; type: string; req?: boolean; min?: number; max?: number; opts?: string[]; def?: string | number; ping?: boolean; zero?: boolean };
 type Data = {
-  label: string; desc: string; mode: "row" | "update" | "list"; fields: Field[]; clearable: boolean;
+  label: string; desc: string; mode: "row" | "update" | "list"; fields: Field[]; clearable: boolean; stale: boolean;
   row: Record<string, unknown> | null; items: Record<string, unknown>[]; options: { channels: Opt[]; roles: Opt[] };
 };
 
@@ -26,7 +26,7 @@ function Input({ f, value, o }: { f: Field; value: unknown; o: Data["options"] }
   }
   let control;
   if (f.type === "channel" || f.type === "role" || f.type === "choice") {
-    const list = f.type === "channel" ? o.channels : f.type === "role" ? o.roles.filter((r) => r.ok || r.id === v) : (f.opts ?? []).map((x) => ({ id: x, name: x }));
+    const list = f.type === "channel" ? o.channels.filter((c) => c.ok !== false || c.id === v) : f.type === "role" ? o.roles.filter((r) => f.ping || r.ok || r.id === v) : (f.opts ?? []).map((x) => ({ id: x, name: x }));
     control = (
       <select name={f.name} defaultValue={v} required={f.req}>
         {f.req ? <option value="" disabled>Choose…</option> : <option value="">None</option>}
@@ -34,7 +34,7 @@ function Input({ f, value, o }: { f: Field; value: unknown; o: Data["options"] }
       </select>
     );
   } else if (f.type === "int") control = <input type="number" name={f.name} min={f.min} max={f.max} defaultValue={v} required />;
-  else if (f.type === "long") control = <textarea name={f.name} maxLength={2000} defaultValue={v} required={f.req} />;
+  else if (f.type === "long") control = <textarea name={f.name} maxLength={f.max ?? 2000} defaultValue={v} required={f.req} />;
   else control = <input type="text" name={f.name} maxLength={f.max ?? 200} defaultValue={v} required={f.req} />;
   return <label className={`field ${f.type === "long" ? "wide" : ""}`}>{f.label}{control}</label>;
 }
@@ -53,7 +53,7 @@ export function Feature({ id, guild, notify }: { id: string; guild: string; noti
   async function act(action: string, fields: object = {}) {
     setBusy(true);
     try {
-      const { message } = await api<{ message: string }>("/api/features", { ...fields, action, guild, f: id });
+      const { message } = await api<{ message: string }>("/api/features", { values: fields, action, guild, f: id });
       notify(true, message);
       await load();
     } catch (e) {
@@ -66,21 +66,27 @@ export function Feature({ id, guild, notify }: { id: string; guild: string; noti
 
   if (!d) return <div className="skel" />;
   const show = (f: Field, val: unknown) => {
-    if (f.type === "channel") return `#${d.options.channels.find((c) => c.id === val)?.name ?? "deleted-channel"}`;
+    if (f.zero && String(val) === "0") return "whole server";
+    if (f.type === "channel") return `#${d.options.channels.find((c) => c.id === val)?.name ?? "unknown-channel"}`;
     if (f.type === "role") return `@${d.options.roles.find((r) => r.id === val)?.name ?? "deleted-role"}`;
-    if (f.type === "user") return `<@${val}>`;
+    if (f.type === "user") {
+      const channel = d.options.channels.find((c) => c.id === val);
+      return channel ? `#${channel.name}` : `<@${val}>`;
+    }
+    if (f.type === "emoji") return String(val).replace(/^<a?(:\w+:)\d+>$/, "$1");
     return String(val ?? "");
   };
 
   return (
     <fieldset disabled={busy} key={version}>
       <Page icon={`f-${id}`} title={d.label} desc={d.desc}>
+        {d.stale && <p className="note">Changes here are saved right away, but the bot may not use them until it restarts.</p>}
         <Card>
           {d.mode === "list" ? (
             <>
               <ul>
                 {d.items.map((it, i) => (
-                  <li key={i}><span>{d.fields.map((f) => show(f, it[f.name])).join(" → ")}</span><Confirm onConfirm={() => act("removeItem", it)} /></li>
+                  <li key={i}><span>{d.fields.map((f) => show(f, it[f.name])).filter(Boolean).join(" → ")}</span><Confirm onConfirm={() => act("removeItem", it)} /></li>
                 ))}
               </ul>
               {!d.items.length && <p className="empty">Nothing here yet.</p>}

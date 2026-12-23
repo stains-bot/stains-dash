@@ -7,7 +7,7 @@ import { Confirm } from "./Server";
 type Opt = { id: string; name: string };
 type Msg = Opt & { message: string };
 type Data = {
-  welcome?: Msg[]; boost?: Msg[]; channels?: Opt[];
+  welcome?: Msg[]; goodbye?: Msg[]; boost?: Msg[]; channels?: Opt[];
   cases?: { case_id: number; user_id: string; mod_id: string; action: string; reason: string; ts: string }[];
   items?: { channel_id: string; message_id: string; emoji: string; channel: string; role: string }[];
   cases_total?: number; tickets?: number; levelled?: number;
@@ -16,7 +16,7 @@ type Data = {
 type Notify = (ok: boolean, text: string) => void;
 
 const HEAD: Record<string, [string, string]> = {
-  welcome: ["Welcome & boost messages", "Messages the bot sends when someone joins or boosts the server."],
+  welcome: ["Welcome, goodbye & boost", "Messages the bot sends when someone joins, leaves or boosts the server."],
   modlog: ["Moderation log", "The 50 most recent moderation cases."],
   reactionroles: ["Reaction roles", "Roles members get by reacting to a message."],
   stats: ["Server stats", "Activity from the last 14 days."],
@@ -31,7 +31,7 @@ function ago(ms: number) {
 }
 
 /** Relative time with the full date on hover, like a Discord timestamp. */
-function When({ ts }: { ts: string }) {
+export function When({ ts }: { ts: string }) {
   const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
   const ms = Number(ts) * 1000;
   const show = (e: { currentTarget: HTMLElement }) => {
@@ -74,7 +74,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
   const wide = tab === "modlog" || tab === "stats";
   if (!d) return <Page icon={tab} title={title} desc={desc} wide={wide}><div className="skel" /></Page>;
 
-  const messages = (kind: "welcome" | "boost", name: string, items: Msg[]) => {
+  const messages = (kind: "welcome" | "goodbye" | "boost", name: string, items: Msg[]) => {
     const save = (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       act("saveMessage", { kind, ...Object.fromEntries(new FormData(e.currentTarget)) });
@@ -115,6 +115,7 @@ export function Extra({ tab, guild, notify }: { tab: string; guild: string; noti
         {tab === "welcome" && (
           <>
             {messages("welcome", "Welcome messages", d.welcome ?? [])}
+            {messages("goodbye", "Goodbye messages", d.goodbye ?? [])}
             {messages("boost", "Boost messages", d.boost ?? [])}
           </>
         )}

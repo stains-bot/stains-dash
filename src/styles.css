@@ -174,7 +174,7 @@ input[type=checkbox] { accent-color: var(--color-accent-soft); width: 16px; heig
 
 /* saved items: the row style from the website's giveaway panel */
 ul { list-style: none; padding: 0; margin: 0; }
-.card ul { display: grid; gap: 8px; }
+.card ul, .card ol { display: grid; gap: 8px; }
 .card h2 + ul { margin-top: 14px; }
 .card ul + .dim { margin-top: 14px; font-size: .92rem; }
 .card li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: rgb(255 255 255 / .03); overflow-wrap: anywhere; }

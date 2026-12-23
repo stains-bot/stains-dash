@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { pool, rows } from "../server/db.js";
-import { asBot } from "../server/discord.js";
 import { currentSession, HttpError, json, sameOrigin } from "../server/http.js";
+import { resolve } from "../server/names.js";
 import { isOwner } from "../server/owner.js";
 
 type Row = Record<string, unknown>;
@@ -17,18 +17,6 @@ function gate(req: Request) {
   if (!s) throw new HttpError(401, "Log in first.");
   if (!isOwner(s.userId)) throw new HttpError(403, "This page is for the bot owner.");
   return s;
-}
-
-const names = new Map<string, string>();
-/** Best-effort display names for IDs. Anything Discord can't resolve just stays an ID. */
-async function resolve(kind: "users" | "guilds", ids: string[]) {
-  await Promise.allSettled(
-    ids.filter((i) => !names.has(`${kind}:${i}`)).slice(0, 40).map(async (i) => {
-      const o = await asBot<{ username?: string; name?: string }>(`/${kind}/${i}`);
-      names.set(`${kind}:${i}`, o.username ?? o.name ?? "");
-    }),
-  );
-  return (id: string) => names.get(`${kind}:${id}`) || null;
 }
 
 const WHEN = "extract(epoch from %c)::bigint AS ts";

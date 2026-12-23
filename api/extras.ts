@@ -1,10 +1,11 @@
-import { guildAccess } from "../server/access.js";
+import { botCan, guildAccess } from "../server/access.js";
 import { pool, rows } from "../server/db.js";
 import { HttpError, json, sameOrigin } from "../server/http.js";
+import { P } from "../server/perms.js";
 
 type Msg = { channel_id: string; message: string };
 type Row = Record<string, unknown>;
-const TABLES = { welcome: "welcome_messages", boost: "boost_messages" } as const;
+const TABLES = { welcome: "welcome_messages", goodbye: "goodbye_messages", boost: "boost_messages" } as const;
 const guard = (ok: boolean) => {
   if (!ok) throw new HttpError(403, "You don't have permission for that.");
 };
@@ -19,11 +20,11 @@ export function GET(req: Request) {
     switch (q.get("tab")) {
       case "welcome": {
         guard(a.can.guild);
-        const [welcome, boost] = await Promise.all(
-          ["welcome_messages", "boost_messages"].map((t) => rows<Msg>(`SELECT channel_id, message FROM ${t} WHERE guild_id = $1`, [id])),
+        const [welcome, goodbye, boost] = await Promise.all(
+          Object.values(TABLES).map((t) => rows<Msg>(`SELECT channel_id, message FROM ${t} WHERE guild_id = $1`, [id])),
         );
         const fmt = (l: Msg[]) => l.map((m) => ({ id: m.channel_id, name: chan(m.channel_id), message: m.message }));
-        return { welcome: fmt(welcome), boost: fmt(boost), channels: a.textChannels.map((c) => ({ id: c.id, name: c.name })) };
+        return { welcome: fmt(welcome), goodbye: fmt(goodbye), boost: fmt(boost), channels: a.textChannels.map((c) => ({ id: c.id, name: c.name })) };
       }
       case "modlog": {
         guard(a.can.guild);
@@ -90,6 +91,7 @@ export function POST(req: Request) {
         const message = s("message").replace(/\r\n/g, "\n").trim();
         if (!a.textChannels.some((c) => c.id === s("channel"))) throw new HttpError(400, "Pick a channel.");
         if (!message || [...message].length > 2000) throw new HttpError(400, "Message must be 1 to 2000 characters.");
+        if (!botCan(a, s("channel"), P.SEND_MESSAGES | P.EMBED_LINKS)) throw new HttpError(400, "The bot needs Send Messages and Embed Links in that channel.");
         await pool.query(
           `INSERT INTO ${table} (guild_id, channel_id, message) VALUES ($1, $2, $3) ON CONFLICT (guild_id, channel_id) DO UPDATE SET message = $3`,
           [a.guildId, s("channel"), message],

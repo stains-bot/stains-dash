@@ -48,7 +48,7 @@ export function Admin() {
   const load = useCallback(() => api<Data>(`/api/admin?section=${section}`).then(setD, (e: Error) => setNotice({ ok: false, text: e.message })), [section]);
   useEffect(() => { setD(null); load(); }, [load]);
   // keep the open tab visible when the tabs have to scroll sideways
-  useEffect(() => document.querySelector(".tabs .on")?.scrollIntoView({ inline: "center", block: "nearest" }), [section]);
+  useEffect(() => { document.querySelector(".tabs .on")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [section]);
 
   async function act(action: string, fields: object = {}) {
     setBusy(true);

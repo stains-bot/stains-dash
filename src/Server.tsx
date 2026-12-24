@@ -180,16 +180,16 @@ export function Server({ id }: { id: string }) {
   const { can } = data;
   // the server sends the f- pages with the name of the group they belong in
   const groups = ([
-    { title: "General", icon: "overview", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
-    { title: "Moderation", icon: "honeypot", tabs: [["filters", "Filters", can.filters], ["warnings", "Warnings", can.mod], ["modlog", "Mod log", can.guild], ["honeypot", "Honeypot", can.guild]] },
+    { title: "General", color: "#5b6b8c", tabs: [["overview", "Overview", true], ["stats", "Server stats", can.guild], ["prefix", "Prefix", can.guild]] },
+    { title: "Moderation", color: "#b4535a", tabs: [["filters", "Filters", can.filters], ["warnings", "Warnings", can.mod], ["modlog", "Mod log", can.guild], ["honeypot", "Honeypot", can.guild]] },
     {
-      title: "Automation", icon: "feature",
+      title: "Automation", color: "#4b77be",
       tabs: [["joinping", "Join ping", can.guild], ["welcome", "Welcome & goodbye", can.guild], ["autoroles", "Autoroles", can.roles], ["reactionroles", "Reaction roles", can.roles], ["stickies", "Sticky messages", can.messages]],
     },
-    { title: "Engagement", icon: "f-levels", tabs: [["giveaways", "Giveaways", can.giveaways], ["invites", "Invite leaderboard", can.guild]] },
-  ] as { title: string; icon: string; tabs: [string, string, boolean][] }[])
-    .map(({ title, icon, tabs }) => ({
-      title, icon,
+    { title: "Engagement", color: "#3f8f6b", tabs: [["giveaways", "Giveaways", can.giveaways], ["invites", "Invite leaderboard", can.guild]] },
+  ] as { title: string; color: string; tabs: [string, string, boolean][] }[])
+    .map(({ title, color, tabs }) => ({
+      title, color,
       tabs: [
         ...tabs.filter((t) => t[2]).map(([tid, label]): [string, string] => [tid, label]),
         ...features.filter((f) => f.group === title).map((f): [string, string] => [`f-${f.id}`, f.label]),
